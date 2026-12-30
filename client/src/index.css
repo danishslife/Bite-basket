@@ -61,6 +61,11 @@ ul {
 
 a {
   text-decoration: none;
+  color: inherit;
+}
+
+a:visited {
+  color: inherit;
 }
 
 button {
@@ -162,9 +167,14 @@ header {
   transition: 0.3s ease;
 }
 
-.nav_link:hover {
+.nav_link:hover,
+.nav_link:focus-visible {
   color: var(--primary-color);
   background: var(--secondary-color);
+}
+
+.nav_link:visited {
+  color: var(--white-color);
 }
 
 .nav_overlay,
@@ -758,6 +768,12 @@ header {
   min-height: 0;
   color: inherit;
   text-decoration: none;
+}
+
+.recipe_card_link:visited,
+.recipe_card_link:active,
+.recipe_card_link:focus-visible {
+  color: inherit;
 }
 
 .menu_section .menu_list .menu_item .recipe_card_link .name {
