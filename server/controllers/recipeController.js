@@ -2,15 +2,194 @@
 import Recipe from "../models/Recipe.js";
 import User from "../models/User.js";
 
+const escapeRegex = (value) =>
+  value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+const parsePositiveInt = (value, fallback) => {
+  const parsed = Number.parseInt(value, 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+};
+
+const buildRecipeFilter = (query) => {
+  const filter = {};
+  const search = typeof query.search === "string" ? query.search.trim() : "";
+  const cuisine = typeof query.cuisine === "string" ? query.cuisine.trim() : "";
+  const difficulty =
+    typeof query.difficulty === "string" ? query.difficulty.trim() : "";
+  const mealType =
+    typeof query.mealType === "string" ? query.mealType.trim() : "";
+  const maxTime = Number.parseInt(query.maxTime, 10);
+
+  if (cuisine) {
+    filter.cuisine = new RegExp(`^${escapeRegex(cuisine)}$`, "i");
+  }
+
+  if (["Easy", "Medium", "Hard"].includes(difficulty)) {
+    filter.difficulty = difficulty;
+  }
+
+  if (mealType) {
+    filter.mealType = new RegExp(`^${escapeRegex(mealType)}$`, "i");
+  }
+
+  if (Number.isFinite(maxTime) && maxTime > 0) {
+    filter.$expr = {
+      $lte: [{ $add: ["$prepTimeMinutes", "$cookTimeMinutes"] }, maxTime],
+    };
+  }
+
+  return { filter, search, cuisine, difficulty, mealType, maxTime };
+};
+
+const applySearchFilter = (filter, search, useText) => {
+  if (!search) return { ...filter, usedText: false };
+
+  if (useText) {
+    return { ...filter, $text: { $search: search }, usedText: true };
+  }
+
+  const pattern = new RegExp(escapeRegex(search), "i");
+  return {
+    ...filter,
+    $or: [
+      { name: pattern },
+      { cuisine: pattern },
+      { tags: pattern },
+      { ingredients: pattern },
+    ],
+    usedText: false,
+  };
+};
+
 /**
- * Get all recipes
+ * Get recipes with search, filters, and pagination
  * @route   GET /api/recipes
  * @method  GET
  * @access  Public
+ * @query   search, cuisine, difficulty, mealType, maxTime, sort, page, limit
  */
 const getAllRecipes = async (req, res) => {
   try {
-    const recipes = await Recipe.find().populate("postedBy", "name email");
+    const page = parsePositiveInt(req.query.page, 1);
+    const limit = Math.min(parsePositiveInt(req.query.limit, 12), 48);
+    const skip = (page - 1) * limit;
+    const sortKey =
+      typeof req.query.sort === "string" ? req.query.sort.trim() : "newest";
+
+    const {
+      filter: baseFilter,
+      search,
+      cuisine,
+      difficulty,
+      mealType,
+      maxTime,
+    } = buildRecipeFilter(req.query);
+
+    const runQuery = async (useText) => {
+      const { usedText, ...filter } = applySearchFilter(
+        baseFilter,
+        search,
+        useText,
+      );
+
+      let sort = { createdAt: -1 };
+      const projection = {};
+
+      if (sortKey === "rating") {
+        sort = { rating: -1, createdAt: -1 };
+      } else if (sortKey === "quick") {
+        sort = { prepTimeMinutes: 1, cookTimeMinutes: 1, createdAt: -1 };
+      } else if (usedText && (sortKey === "relevant" || sortKey === "newest")) {
+        if (sortKey === "relevant" || !req.query.sort) {
+          sort = { score: { $meta: "textScore" } };
+          projection.score = { $meta: "textScore" };
+        }
+      }
+
+      const query = Recipe.find(filter, projection)
+        .populate("postedBy", "name email")
+        .sort(sort)
+        .skip(skip)
+        .limit(limit);
+
+      const [recipes, total] = await Promise.all([
+        query.exec(),
+        Recipe.countDocuments(filter),
+      ]);
+
+      return { recipes, total };
+    };
+
+    let result;
+    try {
+      result = await runQuery(Boolean(search));
+    } catch (error) {
+      if (search) {
+        result = await runQuery(false);
+      } else {
+        throw error;
+      }
+    }
+
+    const totalPages = Math.max(1, Math.ceil(result.total / limit) || 1);
+
+    return res.status(200).json({
+      recipes: result.recipes,
+      page,
+      limit,
+      total: result.total,
+      totalPages: result.total === 0 ? 0 : totalPages,
+      filters: {
+        search,
+        cuisine,
+        difficulty,
+        mealType,
+        maxTime: Number.isFinite(maxTime) && maxTime > 0 ? maxTime : "",
+        sort: sortKey,
+      },
+    });
+  } catch (error) {
+    return res.status(500).json({ message: error.message });
+  }
+};
+
+/**
+ * Distinct filter values for the discovery UI
+ * @route   GET /api/recipes/facets
+ * @method  GET
+ * @access  Public
+ */
+const getRecipeFacets = async (req, res) => {
+  try {
+    const [cuisines, mealTypes] = await Promise.all([
+      Recipe.distinct("cuisine"),
+      Recipe.distinct("mealType"),
+    ]);
+
+    const sortAlpha = (a, b) => a.localeCompare(b);
+
+    return res.status(200).json({
+      cuisines: cuisines.filter(Boolean).sort(sortAlpha),
+      mealTypes: mealTypes.filter(Boolean).sort(sortAlpha),
+      difficulties: ["Easy", "Medium", "Hard"],
+    });
+  } catch (error) {
+    return res.status(500).json({ message: error.message });
+  }
+};
+
+/**
+ * Get recipes posted by the authenticated user
+ * @route   GET /api/recipes/user/me
+ * @method  GET
+ * @access  Private
+ */
+const getMyRecipes = async (req, res) => {
+  try {
+    const recipes = await Recipe.find({ postedBy: req.user._id }).populate(
+      "postedBy",
+      "name email",
+    );
 
     return res.status(200).json(recipes);
   } catch (error) {
@@ -137,6 +316,10 @@ const deleteRecipe = async (req, res) => {
     }
 
     await recipe.deleteOne();
+    await User.updateMany(
+      { bookmarks: req.params.id },
+      { $pull: { bookmarks: req.params.id } },
+    );
 
     return res.status(200).json({ message: "Recipe deleted" });
   } catch (error) {
@@ -182,6 +365,8 @@ const bookmarkRecipe = async (req, res) => {
 
 export {
   getAllRecipes,
+  getRecipeFacets,
+  getMyRecipes,
   getRecipeById,
   createRecipe,
   updateRecipe,

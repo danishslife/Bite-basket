@@ -25,16 +25,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   const login = async (email: string, password: string) => {
-    const { data } = await api.post<User>("/auth/login", { email, password });
+    await api.post("/auth/login", { email, password });
+    const { data } = await api.get<User>("/auth/profile");
     setUser(data);
   };
 
   const register = async (name: string, email: string, password: string) => {
-    const { data } = await api.post<User>("/auth/register", {
-      name,
-      email,
-      password,
-    });
+    await api.post("/auth/register", { name, email, password });
+    const { data } = await api.get<User>("/auth/profile");
     setUser(data);
   };
 

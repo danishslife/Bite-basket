@@ -10,10 +10,11 @@ A full-stack recipe discovery and sharing platform where food lovers can explore
 
 - 🔐 JWT authentication with secure httpOnly cookies
 - 👤 User registration, login, and profile pages
-- 🍽 Browse 50+ recipes from around the world
+- 🍽 Browse recipes with search, cuisine/difficulty/meal/time filters, sort, and pagination
 - 🔖 Bookmark and save favorite recipes
 - 📝 Post your own recipes with a full form
-- 📖 Detailed recipe modal with ingredients and instructions
+- 📖 Dedicated recipe pages with hero image, stats bar, and step-by-step directions
+- ✏️ Edit and delete your own recipes from profile or recipe page
 - 📱 Fully responsive with mobile hamburger menu
 - ⚡ Smooth scroll navigation
 - 🎨 Consistent design system across all pages
@@ -54,6 +55,15 @@ A full-stack recipe discovery and sharing platform where food lovers can explore
 ```bash
 git clone https://github.com/danishslife/Bite-basket.git
 cd Bite-basket
+npm install
+```
+
+### Run client + server together (recommended)
+
+After configuring `server/.env` and `client/.env` (see below):
+
+```bash
+npm run dev
 ```
 
 ### Setup the backend
@@ -95,16 +105,26 @@ npm run dev
 
 Open `http://localhost:5173` in your browser.
 
+### Recipe discovery API
+
+```
+GET /api/recipes?search=chicken&cuisine=Italian&difficulty=Easy&mealType=Dinner&maxTime=30&sort=newest&page=1&limit=12
+GET /api/recipes/facets
+```
+
+`sort` can be `newest`, `relevant`, `rating`, or `quick`. The list response is `{ recipes, page, limit, total, totalPages }`.
+
 ---
 
 ## 📁 Project Structure
 BiteBasket/
+├── package.json            # Root scripts (npm run dev)
 ├── client/                 # React + TypeScript frontend
 │   ├── src/
 │   │   ├── api/            # Axios instance
-│   │   ├── components/     # Navbar, ProtectedRoute
+│   │   ├── components/     # Navbar, RecipeCard, RecipeForm, …
 │   │   ├── context/        # Auth context
-│   │   ├── pages/          # Home, Login, Register, Profile, CreateRecipe
+│   │   ├── pages/          # Home, RecipeDetail, EditRecipe, Profile, …
 │   │   └── types/          # TypeScript interfaces
 │   └── index.html
 │

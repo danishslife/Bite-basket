@@ -30,6 +30,28 @@ export interface Recipe {
   updatedAt: string;
 }
 
+export interface RecipeListResponse {
+  recipes: Recipe[];
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+  filters: {
+    search: string;
+    cuisine: string;
+    difficulty: string;
+    mealType: string;
+    maxTime: number | "";
+    sort: string;
+  };
+}
+
+export interface RecipeFacets {
+  cuisines: string[];
+  mealTypes: string[];
+  difficulties: string[];
+}
+
 export interface AuthContextType {
   user: User | null;
   loading: boolean;

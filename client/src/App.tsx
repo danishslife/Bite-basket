@@ -7,6 +7,8 @@ import { Login } from "./pages/Login";
 import { Register } from "./pages/Register";
 import { Profile } from "./pages/Profile";
 import { CreateRecipe } from "./pages/CreateRecipe";
+import { RecipeDetail } from "./pages/RecipeDetail";
+import { EditRecipe } from "./pages/EditRecipe";
 import "./index.css";
 
 export const App = () => {
@@ -16,6 +18,7 @@ export const App = () => {
         <Navbar />
         <Routes>
           <Route path="/" element={<Home />} />
+          <Route path="/recipes/:id" element={<RecipeDetail />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route
@@ -31,6 +34,14 @@ export const App = () => {
             element={
               <ProtectedRoute>
                 <CreateRecipe />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/recipes/:id/edit"
+            element={
+              <ProtectedRoute>
+                <EditRecipe />
               </ProtectedRoute>
             }
           />

@@ -1,54 +1,140 @@
 import { useState, useEffect, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import api from "../api/axios";
-import type { Recipe } from "../types";
+import { RecipeCard } from "../components/RecipeCard";
+import { RecipeFilters } from "../components/RecipeFilters";
+import { RecipeGridSkeleton } from "../components/RecipeGridSkeleton";
+import { bookmarkIdSet } from "../utils/bookmarks";
+import type { Recipe, RecipeFacets, RecipeListResponse } from "../types";
 import burgerImg from "../assets/burger-frenchfries.png";
+
+const PAGE_SIZE = 12;
 
 export const Home = () => {
   const { user, refreshUser } = useAuth();
   const navigate = useNavigate();
   const recipeSectionRef = useRef<HTMLElement>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
 
+  const search = searchParams.get("search") ?? "";
+  const cuisine = searchParams.get("cuisine") ?? "";
+  const difficulty = searchParams.get("difficulty") ?? "";
+  const mealType = searchParams.get("mealType") ?? "";
+  const maxTime = searchParams.get("maxTime") ?? "";
+  const sort = searchParams.get("sort") ?? "newest";
+  const page = Math.max(1, Number.parseInt(searchParams.get("page") ?? "1", 10) || 1);
+
+  const [searchInput, setSearchInput] = useState(search);
   const [recipes, setRecipes] = useState<Recipe[]>([]);
+  const [facets, setFacets] = useState<RecipeFacets | null>(null);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [selectedRecipe, setSelectedRecipe] = useState<Recipe | null>(null);
   const [bookmarkedIds, setBookmarkedIds] = useState<Set<string>>(new Set());
 
+  const hasActiveFilters = Boolean(
+    search || cuisine || difficulty || mealType || maxTime || sort !== "newest",
+  );
+
+  const updateParams = (updates: Record<string, string>, resetPage = true) => {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        Object.entries(updates).forEach(([key, value]) => {
+          if (value) next.set(key, value);
+          else next.delete(key);
+        });
+        if (resetPage) next.delete("page");
+        return next;
+      },
+      { replace: true },
+    );
+  };
+
   useEffect(() => {
-    const fetchRecipes = async () => {
+    setSearchInput(search);
+  }, [search]);
+
+  useEffect(() => {
+    const timeout = window.setTimeout(() => {
+      const trimmed = searchInput.trim();
+      if (trimmed === search) return;
+      updateParams({ search: trimmed });
+    }, 400);
+
+    return () => window.clearTimeout(timeout);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- debounce search input only
+  }, [searchInput]);
+
+  useEffect(() => {
+    const fetchFacets = async () => {
       try {
-        const { data } = await api.get<Recipe[]>("/recipes");
-        setRecipes(data);
+        const { data } = await api.get<RecipeFacets>("/recipes/facets");
+        setFacets(data);
       } catch {
+        setFacets({
+          cuisines: [],
+          mealTypes: [],
+          difficulties: ["Easy", "Medium", "Hard"],
+        });
+      }
+    };
+
+    fetchFacets();
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    const fetchRecipes = async () => {
+      setRefreshing(true);
+      setError(null);
+      try {
+        const { data } = await api.get<RecipeListResponse>("/recipes", {
+          params: {
+            search: search || undefined,
+            cuisine: cuisine || undefined,
+            difficulty: difficulty || undefined,
+            mealType: mealType || undefined,
+            maxTime: maxTime || undefined,
+            sort,
+            page,
+            limit: PAGE_SIZE,
+          },
+          signal: controller.signal,
+        });
+        setRecipes(data.recipes);
+        setTotal(data.total);
+        setTotalPages(data.totalPages);
+      } catch (err: unknown) {
+        if (
+          typeof err === "object" &&
+          err !== null &&
+          "code" in err &&
+          (err as { code: string }).code === "ERR_CANCELED"
+        ) {
+          return;
+        }
         setError("Failed to load recipes. Please try again later.");
       } finally {
         setLoading(false);
+        setRefreshing(false);
       }
     };
 
     fetchRecipes();
-  }, []);
+    return () => controller.abort();
+  }, [search, cuisine, difficulty, mealType, maxTime, sort, page]);
 
   useEffect(() => {
-    if (user?.bookmarks) {
-      setBookmarkedIds(new Set(user.bookmarks.map((b) => b._id)));
-    }
+    setBookmarkedIds(bookmarkIdSet(user?.bookmarks));
   }, [user]);
 
-  useEffect(() => {
-    if (!selectedRecipe) return;
-
-    const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setSelectedRecipe(null);
-    };
-
-    document.addEventListener("keydown", handleEsc);
-    return () => document.removeEventListener("keydown", handleEsc);
-  }, [selectedRecipe]);
-
   const toggleBookmark = async (e: React.MouseEvent, recipeId: string) => {
+    e.preventDefault();
     e.stopPropagation();
 
     if (!user) {
@@ -84,9 +170,18 @@ export const Home = () => {
     recipeSectionRef.current?.scrollIntoView({ behavior: "smooth" });
   };
 
+  const goToPage = (nextPage: number) => {
+    updateParams({ page: nextPage > 1 ? String(nextPage) : "" }, false);
+    recipeSectionRef.current?.scrollIntoView({ behavior: "smooth" });
+  };
+
+  const clearFilters = () => {
+    setSearchInput("");
+    setSearchParams({}, { replace: true });
+  };
+
   return (
     <>
-      {/* HERO SECTION */}
       <section className="hero_section">
         <div className="section_content">
           <div className="hero_details">
@@ -107,16 +202,17 @@ export const Home = () => {
             </h2>
             <h3 className="subtitle">Your Recipe Discovery Hub</h3>
             <p className="description">
-              Discover thousands of recipes from around the world. From quick
-              weeknight dinners to weekend feasts, find your next favorite meal
-              and save it to your collection.
+              Discover curated recipes from around the world. From quick weeknight
+              dinners to weekend feasts, save favorites to your collection and share
+              your own creations.
             </p>
             <div className="buttons">
-              <button className="button" onClick={scrollToRecipes}>
+              <button type="button" className="button" onClick={scrollToRecipes}>
                 Explore Recipes
               </button>
               {user ? (
                 <button
+                  type="button"
                   className="button contact_us"
                   onClick={() => navigate("/profile")}
                 >
@@ -124,6 +220,7 @@ export const Home = () => {
                 </button>
               ) : (
                 <button
+                  type="button"
                   className="button contact_us"
                   onClick={() => navigate("/login")}
                 >
@@ -145,157 +242,100 @@ export const Home = () => {
         </div>
       </section>
 
-      {/* RECIPES SECTION */}
       <section className="menu_section" ref={recipeSectionRef} id="recipes">
         <h2 className="section_title">Our Recipes</h2>
+        <p className="section_lead section_content">
+          Search, filter, and find your next favorite meal.
+        </p>
         <div className="section_content">
+          <RecipeFilters
+            search={searchInput}
+            cuisine={cuisine}
+            difficulty={difficulty}
+            mealType={mealType}
+            maxTime={maxTime}
+            sort={sort}
+            facets={facets}
+            total={total}
+            hasActiveFilters={hasActiveFilters}
+            onSearchChange={setSearchInput}
+            onCuisineChange={(value) => updateParams({ cuisine: value })}
+            onDifficultyChange={(value) => updateParams({ difficulty: value })}
+            onMealTypeChange={(value) => updateParams({ mealType: value })}
+            onMaxTimeChange={(value) => updateParams({ maxTime: value })}
+            onSortChange={(value) =>
+              updateParams({ sort: value === "newest" ? "" : value })
+            }
+            onClear={clearFilters}
+          />
+
           {loading ? (
-            <p
-              style={{
-                textAlign: "center",
-                color: "var(--primary-color)",
-                minHeight: "200px",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              Loading recipes...
-            </p>
+            <RecipeGridSkeleton />
           ) : error ? (
-            <p
-              style={{
-                textAlign: "center",
-                color: "red",
-                minHeight: "200px",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
+            <p className="recipe_page_message recipe_page_message--error">
               {error}
             </p>
-          ) : (
-            <ul className="menu_list">
-              {recipes.map((recipe) => (
-                <li
-                  className="menu_item"
-                  key={recipe._id}
-                  onClick={() => setSelectedRecipe(recipe)}
-                  style={{ cursor: "pointer", position: "relative" }}
+          ) : recipes.length === 0 ? (
+            <div className="recipe_empty_state">
+              <div className="recipe_empty_icon" aria-hidden="true">
+                🔍
+              </div>
+              <p className="recipe_empty_title">No recipes match those filters</p>
+              <p className="recipe_empty_text">
+                Try a different search, cuisine, or clear the filters to see
+                everything.
+              </p>
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  className="recipe_primary_link recipe_primary_link--button"
+                  onClick={clearFilters}
                 >
-                  <button
-                    onClick={(e) => toggleBookmark(e, recipe._id)}
-                    style={{
-                      position: "absolute",
-                      top: "10px",
-                      right: "10px",
-                      fontSize: "1.5rem",
-                      zIndex: 2,
-                      color: "var(--secondary-color)",
-                      background: "rgba(255,255,255,0.85)",
-                      borderRadius: "50%",
-                      width: "36px",
-                      height: "36px",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                    }}
-                  >
-                    {bookmarkedIds.has(recipe._id) ? "★" : "☆"}
-                  </button>
-                  <img
-                    className="menu_image"
-                    src={recipe.image}
-                    alt={recipe.name}
+                  Clear filters
+                </button>
+              )}
+            </div>
+          ) : (
+            <>
+              <ul className={`menu_list${refreshing ? " is-refreshing" : ""}`}>
+                {recipes.map((recipe) => (
+                  <RecipeCard
+                    key={recipe._id}
+                    recipe={recipe}
+                    bookmarked={bookmarkedIds.has(recipe._id)}
+                    onBookmarkClick={toggleBookmark}
                   />
-                  <p className="name">{recipe.name}</p>
-                  <div className="recipe_content">
-                    <p className="cuisine">{recipe.cuisine} Cuisine</p>
-                    <div className="recipe_meta">
-                      <span className="time">
-                        ⏱ {recipe.prepTimeMinutes + recipe.cookTimeMinutes} min
-                      </span>
-                      <span className="difficulty">{recipe.difficulty}</span>
-                    </div>
-                  </div>
-                </li>
-              ))}
-            </ul>
+                ))}
+              </ul>
+
+              {totalPages > 1 && (
+                <nav className="recipe_pagination" aria-label="Recipe pages">
+                  <button
+                    type="button"
+                    className="recipe_page_btn"
+                    onClick={() => goToPage(page - 1)}
+                    disabled={page <= 1}
+                  >
+                    Previous
+                  </button>
+                  <span className="recipe_page_status">
+                    Page {page} of {totalPages}
+                  </span>
+                  <button
+                    type="button"
+                    className="recipe_page_btn"
+                    onClick={() => goToPage(page + 1)}
+                    disabled={page >= totalPages}
+                  >
+                    Next
+                  </button>
+                </nav>
+              )}
+            </>
           )}
         </div>
       </section>
 
-      {/* RECIPE MODAL */}
-      {selectedRecipe && (
-        <div
-          className="recipe_modal"
-          style={{
-            display: "flex",
-            alignItems: "flex-start",
-            justifyContent: "center",
-          }}
-          onClick={() => setSelectedRecipe(null)}
-        >
-          <div className="modal_content" onClick={(e) => e.stopPropagation()}>
-            <span
-              className="close_modal"
-              onClick={() => setSelectedRecipe(null)}
-            >
-              &times;
-            </span>
-            <div className="recipe_detail">
-              <div className="recipe_detail_header">
-                <img
-                  className="recipe_detail_image"
-                  src={selectedRecipe.image}
-                  alt={selectedRecipe.name}
-                />
-                <h2 className="recipe_detail_title">{selectedRecipe.name}</h2>
-                <div className="recipe_detail_meta">
-                  <span className="meta_item">
-                    🕐 Prep: {selectedRecipe.prepTimeMinutes} min
-                  </span>
-                  <span className="meta_item">
-                    🍳 Cook: {selectedRecipe.cookTimeMinutes} min
-                  </span>
-                  <span className="meta_item">
-                    🍽 Servings: {selectedRecipe.servings}
-                  </span>
-                  <span className="meta_item">
-                    🔥 {selectedRecipe.caloriesPerServing} cal
-                  </span>
-                  <span className="meta_item">
-                    📊 {selectedRecipe.difficulty}
-                  </span>
-                  <span className="meta_item">🌍 {selectedRecipe.cuisine}</span>
-                  <span className="meta_item">⭐ {selectedRecipe.rating}</span>
-                </div>
-              </div>
-              <div className="recipe_detail_sections">
-                <div className="detail_section">
-                  <h3 className="detail_section_title">Ingredients</h3>
-                  <ul className="ingredients_list">
-                    {selectedRecipe.ingredients.map((item, i) => (
-                      <li key={i}>{item}</li>
-                    ))}
-                  </ul>
-                </div>
-                <div className="detail_section">
-                  <h3 className="detail_section_title">Instructions</h3>
-                  <ol className="instructions_list">
-                    {selectedRecipe.instructions.map((step, i) => (
-                      <li key={i}>{step}</li>
-                    ))}
-                  </ol>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ABOUT SECTION */}
       <section className="about_section" id="about">
         <div className="section_content">
           <div className="about_image_wrapper">
@@ -309,8 +349,8 @@ export const Home = () => {
             <h2 className="section_title">About Us</h2>
             <p className="about_text">
               BiteBasket is a community-driven recipe platform where food lovers
-              share their favorite dishes. Whether you're a seasoned chef or
-              just starting your culinary journey, you'll find inspiration for
+              share their favorite dishes. Whether you&apos;re a seasoned chef or
+              just starting your culinary journey, you&apos;ll find inspiration for
               every meal, every day.
             </p>
           </div>

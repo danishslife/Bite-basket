@@ -30,5 +30,19 @@ const recipeSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
+recipeSchema.index(
+  { name: "text", ingredients: "text", tags: "text", cuisine: "text" },
+  {
+    name: "recipe_text",
+    weights: { name: 10, cuisine: 5, tags: 3, ingredients: 1 },
+  },
+);
+recipeSchema.index({ cuisine: 1, difficulty: 1 });
+recipeSchema.index({ difficulty: 1 });
+recipeSchema.index({ mealType: 1 });
+recipeSchema.index({ postedBy: 1, createdAt: -1 });
+recipeSchema.index({ createdAt: -1 });
+recipeSchema.index({ rating: -1 });
+
 const Recipe = mongoose.model("Recipe", recipeSchema);
 export default Recipe;
