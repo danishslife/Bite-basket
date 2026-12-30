@@ -3,18 +3,26 @@ import express from "express";
 import dotenv from "dotenv";
 import cors from "cors";
 import cookieParser from "cookie-parser";
+import helmet from "helmet";
 import connectDB from "./config/db.js";
+import { assertEnv } from "./config/env.js";
 import authRoutes from "./routes/authRoutes.js";
 import recipeRoutes from "./routes/recipeRoutes.js";
+import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
 import "./models/Recipe.js";
 
 dotenv.config();
+assertEnv();
 
 connectDB();
 
 const app = express();
 
-// Middleware
+app.use(
+  helmet({
+    crossOriginResourcePolicy: { policy: "cross-origin" },
+  }),
+);
 app.use(
   cors({
     origin:
@@ -24,17 +32,18 @@ app.use(
     credentials: true,
   }),
 );
-app.use(express.json());
+app.use(express.json({ limit: "1mb" }));
 app.use(cookieParser());
 
-// Routes
 app.use("/api/auth", authRoutes);
 app.use("/api/recipes", recipeRoutes);
 
-// Health check route
 app.get("/", (req, res) => {
   res.json({ message: "BiteBasket API is running" });
 });
+
+app.use(notFoundHandler);
+app.use(errorHandler);
 
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => console.log(`Server running on port ${PORT}`));

@@ -1,6 +1,10 @@
 // server/controllers/recipeController.js
 import Recipe from "../models/Recipe.js";
 import User from "../models/User.js";
+import {
+  pickRecipeCreateBody,
+  pickRecipeUpdateBody,
+} from "../utils/recipePayload.js";
 
 const escapeRegex = (value) =>
   value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -228,39 +232,23 @@ const getRecipeById = async (req, res) => {
  */
 const createRecipe = async (req, res) => {
   try {
-    const {
-      name,
-      ingredients,
-      instructions,
-      prepTimeMinutes,
-      cookTimeMinutes,
-      servings,
-      difficulty,
-      cuisine,
-      caloriesPerServing,
-      tags,
-      mealType,
-      image,
-    } = req.body;
+    let fields;
+    try {
+      fields = pickRecipeCreateBody(req.body);
+    } catch (error) {
+      return res.status(400).json({ message: error.message });
+    }
 
     const recipe = await Recipe.create({
-      name,
-      ingredients,
-      instructions,
-      prepTimeMinutes,
-      cookTimeMinutes,
-      servings,
-      difficulty,
-      cuisine,
-      caloriesPerServing,
-      tags,
-      mealType,
-      image,
+      ...fields,
       postedBy: req.user._id,
     });
 
     return res.status(201).json(recipe);
   } catch (error) {
+    if (error.name === "ValidationError") {
+      return res.status(400).json({ message: error.message });
+    }
     return res.status(500).json({ message: error.message });
   }
 };
@@ -285,7 +273,14 @@ const updateRecipe = async (req, res) => {
         .json({ message: "Not authorized to update this recipe" });
     }
 
-    Object.assign(recipe, req.body);
+    let fields;
+    try {
+      fields = pickRecipeUpdateBody(req.body);
+    } catch (error) {
+      return res.status(400).json({ message: error.message });
+    }
+
+    Object.assign(recipe, fields);
 
     const updatedRecipe = await recipe.save();
 
@@ -335,6 +330,11 @@ const deleteRecipe = async (req, res) => {
  */
 const bookmarkRecipe = async (req, res) => {
   try {
+    const recipeExists = await Recipe.exists({ _id: req.params.id });
+    if (!recipeExists) {
+      return res.status(404).json({ message: "Recipe not found" });
+    }
+
     const user = await User.findById(req.user._id);
 
     if (!user) {

@@ -1407,14 +1407,15 @@ header {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
   gap: 8px;
 }
 
 .recipe_search_wrap {
   position: relative;
-  flex: 1 1 180px;
-  min-width: min(100%, 160px);
-  max-width: 240px;
+  flex: 0 1 240px;
+  width: 240px;
+  min-width: 160px;
 }
 
 .recipe_search_icon {
@@ -1451,6 +1452,7 @@ header {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
   gap: 8px;
 }
 
@@ -1534,6 +1536,7 @@ header {
 .recipe_results_meta {
   display: flex;
   align-items: center;
+  justify-content: center;
   flex-wrap: wrap;
   gap: 4px 16px;
   margin-top: 10px;
@@ -1582,16 +1585,13 @@ header {
 @media (max-width: 700px) {
   .recipe_search_wrap {
     flex: 1 1 100%;
+    width: 100%;
     max-width: none;
   }
 
   .recipe_filter_controls {
-    flex-wrap: nowrap;
     width: 100%;
-    overflow-x: auto;
-    scrollbar-width: none;
-    -ms-overflow-style: none;
-    padding-bottom: 2px;
+    justify-content: center;
   }
 }
 

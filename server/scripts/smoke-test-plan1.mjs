@@ -1,7 +1,10 @@
 /**
  * Plan 1 API smoke test — run while server is on PORT from .env (default 5000).
  */
-const BASE = process.env.API_BASE || "http://localhost:5000/api";
+const API_ORIGIN =
+  process.env.API_ORIGIN ||
+  (process.env.API_BASE || "http://localhost:5000/api").replace(/\/api\/?$/, "");
+const BASE = process.env.API_BASE || `${API_ORIGIN}/api`;
 
 async function req(path, options = {}) {
   const res = await fetch(`${BASE}${path}`, {
@@ -42,7 +45,7 @@ function storeCookies(res) {
 }
 
 async function main() {
-  const health = await fetch("http://localhost:5000/");
+  const health = await fetch(`${API_ORIGIN}/`);
   ok("health route", health.status === 200);
 
   const list = await req("/recipes");
@@ -97,8 +100,14 @@ async function main() {
     ok("GET /recipes/:id", one.status === 200 && one.body._id === firstId);
 
     const bad = await req("/recipes/not-a-valid-id");
-    ok("invalid id handled", bad.status === 500 || bad.status === 404);
+    ok("invalid id returns 400", bad.status === 400);
   }
+
+  const badRegister = await req("/auth/register", {
+    method: "POST",
+    body: JSON.stringify({ name: "x", email: "not-an-email", password: "short" }),
+  });
+  ok("invalid register returns 400", badRegister.status === 400);
 
   const email = `plan1test_${Date.now()}@test.local`;
   const reg = await req("/auth/register", {

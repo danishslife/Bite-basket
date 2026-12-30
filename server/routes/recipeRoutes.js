@@ -11,16 +11,52 @@ import {
   bookmarkRecipe,
 } from "../controllers/recipeController.js";
 import { protect } from "../middleware/authMiddleware.js";
+import { validateRequest } from "../middleware/validateRequest.js";
+import { writeRateLimiter } from "../middleware/rateLimit.js";
+import {
+  recipeCreateValidators,
+  recipeIdValidators,
+  recipeListValidators,
+  recipeUpdateValidators,
+} from "../validators/recipeValidators.js";
 
 const router = express.Router();
 
-router.get("/", getAllRecipes);
+router.get("/", recipeListValidators, validateRequest, getAllRecipes);
 router.get("/facets", getRecipeFacets);
 router.get("/user/me", protect, getMyRecipes);
-router.get("/:id", getRecipeById);
-router.post("/", protect, createRecipe);
-router.put("/:id", protect, updateRecipe);
-router.delete("/:id", protect, deleteRecipe);
-router.put("/:id/bookmark", protect, bookmarkRecipe);
+router.get("/:id", recipeIdValidators, validateRequest, getRecipeById);
+router.post(
+  "/",
+  protect,
+  writeRateLimiter,
+  recipeCreateValidators,
+  validateRequest,
+  createRecipe,
+);
+router.put(
+  "/:id",
+  protect,
+  writeRateLimiter,
+  recipeIdValidators,
+  recipeUpdateValidators,
+  validateRequest,
+  updateRecipe,
+);
+router.delete(
+  "/:id",
+  protect,
+  writeRateLimiter,
+  recipeIdValidators,
+  validateRequest,
+  deleteRecipe,
+);
+router.put(
+  "/:id/bookmark",
+  protect,
+  recipeIdValidators,
+  validateRequest,
+  bookmarkRecipe,
+);
 
 export default router;

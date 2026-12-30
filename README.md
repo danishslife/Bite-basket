@@ -18,6 +18,7 @@ A full-stack recipe discovery and sharing platform where food lovers can explore
 - 📱 Fully responsive with mobile hamburger menu
 - ⚡ Smooth scroll navigation
 - 🎨 Consistent design system across all pages
+- 🛡 Input validation, rate limits on auth/writes, and safer recipe updates
 
 ---
 
@@ -38,9 +39,25 @@ A full-stack recipe discovery and sharing platform where food lovers can explore
 - cookie-parser
 
 **Deployment**
-- Frontend → Vercel
-- Backend → Railway
+- Frontend → [Vercel](https://bite-basket-iota.vercel.app)
+- Backend → Railway (`https://bite-basket-production.up.railway.app/api`)
 - Database → MongoDB Atlas
+
+**Production env (required)**
+
+| Where | Variable | Example |
+| --- | --- | --- |
+| Railway | `MONGO_URI`, `JWT_SECRET`, `NODE_ENV=production`, `CLIENT_URL` | `CLIENT_URL=https://bite-basket-iota.vercel.app` |
+| Vercel | `VITE_API_URL` | `https://bite-basket-production.up.railway.app/api` |
+
+After pushing to `master`, trigger a **Vercel redeploy** if the live site still shows an old Home page (no search/filter bar). The API on Railway auto-deploys from the same repo when connected.
+
+**Checks**
+
+```bash
+npm run test:api          # local API smoke (server must be running)
+npm run build             # production client build
+```
 
 ---
 
