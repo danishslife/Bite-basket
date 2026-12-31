@@ -52,7 +52,7 @@ const seedDatabase = async () => {
       isSeeded: true,
     }));
 
-    await Recipe.deleteMany({ isSeeded: true });
+    await Recipe.deleteMany({ postedBy: seedUser._id, isSeeded: true });
 
     const inserted = await Recipe.insertMany(mappedRecipes);
 

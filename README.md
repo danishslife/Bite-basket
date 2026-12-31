@@ -118,8 +118,11 @@ npm run dev
 ### Seed the database
 
 ```bash
-npm run seed
+npm run seed                 # DummyJSON catalog (BiteBasket demo user)
+npm run seed:community       # 8 named cooks, 32 real-world recipes, ratings
 ```
+
+Community seed is idempotent: it upserts cooks like Amara Okonkwo and Thao Nguyen and replaces only their recipes. It uses the same `MONGO_URI` as the API (Atlas), so local and production share the data.
 
 ### Setup the frontend (Next.js)
 
