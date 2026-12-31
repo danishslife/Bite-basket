@@ -1,24 +1,11 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
-import { createPortal } from "react-dom";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 
 type NavKey = "home" | "recipes" | "about" | "profile" | "login" | "register";
-
-const DESKTOP_MIN = 901;
-
-function navItemClass(isActive: boolean) {
-  const base =
-    "inline-flex w-full min-[901px]:w-auto items-center justify-center rounded-[30px] border-0 bg-transparent px-[18px] py-2.5 text-base font-medium no-underline transition-all duration-200 ease-out";
-  const active =
-    "bg-secondary text-primary shadow-md scale-[1.02]";
-  const idle =
-    "text-white visited:text-white hover:bg-secondary hover:text-primary focus-visible:bg-secondary focus-visible:text-primary active:scale-[0.98]";
-  return `${base} ${isActive ? active : idle}`;
-}
 
 function pathnameToNavKey(pathname: string): NavKey | null {
   if (pathname === "/login") return "login";
@@ -28,15 +15,39 @@ function pathnameToNavKey(pathname: string): NavKey | null {
   return null;
 }
 
+const MenuIcon = () => (
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <path
+      d="M4 6h16M4 12h16M4 18h16"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+    />
+  </svg>
+);
+
+const CloseIcon = () => (
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <path
+      d="M6 6l12 12M18 6L6 18"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+    />
+  </svg>
+);
+
 export const Navbar = () => {
   const { user, logout } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [mounted, setMounted] = useState(false);
-  const [activeItem, setActiveItem] = useState<NavKey>("home");
+  const [ready, setReady] = useState(false);
+  const [activeItem, setActiveItem] = useState<NavKey>(() =>
+    pathnameToNavKey(pathname) ?? "home",
+  );
 
-  useEffect(() => setMounted(true), []);
+  useEffect(() => setReady(true), []);
 
   useEffect(() => {
     const fromPath = pathnameToNavKey(pathname);
@@ -53,48 +64,36 @@ export const Navbar = () => {
   }, [pathname]);
 
   useEffect(() => {
-    document.body.style.overflow = menuOpen ? "hidden" : "";
-    return () => {
-      document.body.style.overflow = "";
-    };
-  }, [menuOpen]);
-
-  useEffect(() => {
     setMenuOpen(false);
   }, [pathname]);
 
   useEffect(() => {
-    const onResize = () => {
-      if (window.innerWidth >= DESKTOP_MIN) setMenuOpen(false);
-    };
+    if (!menuOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") setMenuOpen(false);
     };
-    window.addEventListener("resize", onResize);
+    document.body.style.overflow = "hidden";
     window.addEventListener("keydown", onKeyDown);
     return () => {
-      window.removeEventListener("resize", onResize);
+      document.body.style.overflow = "";
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, []);
+  }, [menuOpen]);
 
   const closeMenu = () => setMenuOpen(false);
-
-  const selectNav = useCallback((key: NavKey) => {
-    setActiveItem(key);
-  }, []);
+  const selectNav = useCallback((key: NavKey) => setActiveItem(key), []);
 
   const goToSection = (sectionId: "recipes" | "about") => {
     selectNav(sectionId);
     closeMenu();
     if (pathname === "/") {
       document.getElementById(sectionId)?.scrollIntoView({ behavior: "smooth" });
-    } else {
-      router.push("/");
-      setTimeout(() => {
-        document.getElementById(sectionId)?.scrollIntoView({ behavior: "smooth" });
-      }, 300);
+      return;
     }
+    router.push("/");
+    window.setTimeout(() => {
+      document.getElementById(sectionId)?.scrollIntoView({ behavior: "smooth" });
+    }, 300);
   };
 
   const handleLogout = async () => {
@@ -104,12 +103,15 @@ export const Navbar = () => {
     router.push("/");
   };
 
-  const links = (
+  const showAuthed = ready && !!user;
+
+  const items = (
     <>
       <li>
         <Link
           href="/"
-          className={navItemClass(activeItem === "home")}
+          className="nav-link"
+          data-active={activeItem === "home" ? "true" : "false"}
           onClick={() => {
             selectNav("home");
             closeMenu();
@@ -124,7 +126,8 @@ export const Navbar = () => {
       <li>
         <button
           type="button"
-          className={navItemClass(activeItem === "recipes")}
+          className="nav-link"
+          data-active={activeItem === "recipes" ? "true" : "false"}
           onClick={() => goToSection("recipes")}
         >
           Recipes
@@ -133,18 +136,20 @@ export const Navbar = () => {
       <li>
         <button
           type="button"
-          className={navItemClass(activeItem === "about")}
+          className="nav-link"
+          data-active={activeItem === "about" ? "true" : "false"}
           onClick={() => goToSection("about")}
         >
           About
         </button>
       </li>
-      {user ? (
+      {showAuthed ? (
         <>
           <li>
             <Link
               href="/profile"
-              className={navItemClass(activeItem === "profile")}
+              className="nav-link"
+              data-active={activeItem === "profile" ? "true" : "false"}
               onClick={() => {
                 selectNav("profile");
                 closeMenu();
@@ -154,11 +159,7 @@ export const Navbar = () => {
             </Link>
           </li>
           <li>
-            <button
-              type="button"
-              className={navItemClass(false)}
-              onClick={handleLogout}
-            >
+            <button type="button" className="nav-link" onClick={handleLogout}>
               Logout
             </button>
           </li>
@@ -168,7 +169,8 @@ export const Navbar = () => {
           <li>
             <Link
               href="/login"
-              className={navItemClass(activeItem === "login")}
+              className="nav-link"
+              data-active={activeItem === "login" ? "true" : "false"}
               onClick={() => {
                 selectNav("login");
                 closeMenu();
@@ -180,7 +182,8 @@ export const Navbar = () => {
           <li>
             <Link
               href="/register"
-              className={navItemClass(activeItem === "register")}
+              className="nav-link"
+              data-active={activeItem === "register" ? "true" : "false"}
               onClick={() => {
                 selectNav("register");
                 closeMenu();
@@ -194,69 +197,55 @@ export const Navbar = () => {
     </>
   );
 
-  const mobilePortal =
-    mounted &&
-    createPortal(
-      <>
+  return (
+    <header className="site-header">
+      <nav className="site-nav">
+        <Link
+          href="/"
+          className="nav-logo"
+          onClick={() => {
+            selectNav("home");
+            closeMenu();
+          }}
+        >
+          🍲 BiteBasket
+        </Link>
+
+        <ul className="nav-links-desktop">{items}</ul>
+
         <button
           type="button"
-          className={`fixed inset-0 z-[300] bg-black/40 transition-opacity max-[900px]:block min-[901px]:hidden ${
-            menuOpen ? "opacity-100" : "pointer-events-none opacity-0"
-          }`}
-          aria-label="Close menu"
-          tabIndex={menuOpen ? 0 : -1}
-          onClick={closeMenu}
-        />
-        <aside
-          className={`fixed right-0 top-0 z-[301] flex h-full w-[min(320px,85vw)] flex-col bg-primary pt-20 shadow-2xl transition-transform duration-300 max-[900px]:flex min-[901px]:hidden ${
-            menuOpen ? "translate-x-0" : "pointer-events-none translate-x-full"
-          }`}
-          id="mobile_nav_menu"
-          aria-hidden={!menuOpen}
+          className="nav-menu-btn"
+          onClick={() => setMenuOpen(true)}
+          aria-label="Open menu"
+          aria-expanded={menuOpen}
+          aria-controls="mobile_nav_menu"
         >
+          <MenuIcon />
+        </button>
+      </nav>
+
+      {menuOpen && (
+        <div className="nav-mobile">
           <button
             type="button"
-            className="fas fa-times absolute right-5 top-5 border-0 bg-transparent text-2xl text-white"
-            onClick={closeMenu}
+            className="nav-mobile-overlay"
             aria-label="Close menu"
-            tabIndex={menuOpen ? 0 : -1}
+            onClick={closeMenu}
           />
-          <ul className="flex flex-col gap-2 px-6">{links}</ul>
-        </aside>
-      </>,
-      document.body,
-    );
-
-  return (
-    <>
-      <header className="fixed top-0 left-0 z-[200] flex min-h-[72px] w-full items-center bg-primary shadow-md">
-        <nav className="mx-auto flex min-h-[72px] w-full max-w-[1300px] items-center justify-between px-5">
-          <Link
-            href="/"
-            className="inline-flex shrink-0 items-center text-white visited:text-white no-underline"
-            onClick={() => {
-              selectNav("home");
-              closeMenu();
-            }}
-          >
-            <h2 className="m-0 text-2xl font-semibold leading-tight text-white">
-              🍲 BiteBasket
-            </h2>
-          </Link>
-
-          <ul className="hidden items-center gap-2.5 min-[901px]:flex">{links}</ul>
-
-          <button
-            type="button"
-            className="fas fa-bars border-0 bg-transparent text-2xl text-white max-[900px]:inline-flex min-[901px]:hidden"
-            onClick={() => setMenuOpen(true)}
-            aria-label="Open menu"
-            aria-expanded={menuOpen}
-            aria-controls="mobile_nav_menu"
-          />
-        </nav>
-      </header>
-      {mobilePortal}
-    </>
+          <aside className="nav-drawer" id="mobile_nav_menu">
+            <button
+              type="button"
+              className="nav-menu-btn nav-drawer-close"
+              onClick={closeMenu}
+              aria-label="Close menu"
+            >
+              <CloseIcon />
+            </button>
+            <ul className="nav-links-mobile">{items}</ul>
+          </aside>
+        </div>
+      )}
+    </header>
   );
 };

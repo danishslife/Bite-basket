@@ -34,3 +34,157 @@ button {
   cursor: pointer;
   font-family: inherit;
 }
+
+.site-header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 200;
+  width: 100%;
+  min-height: 72px;
+  background: var(--color-primary);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.18);
+}
+
+.site-nav {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  max-width: 1300px;
+  min-height: 72px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+.nav-logo {
+  flex-shrink: 0;
+  margin: 0;
+  color: #fff !important;
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-decoration: none;
+}
+
+.nav-logo:visited {
+  color: #fff !important;
+}
+
+.nav-links-desktop {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  list-style: none;
+}
+
+.nav-links-mobile {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0 20px;
+  list-style: none;
+}
+
+.nav-menu-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: auto;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #fff;
+}
+
+.nav-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 30px;
+  background: transparent;
+  color: #fff !important;
+  font-size: 1.05rem;
+  font-weight: 500;
+  line-height: 1.25;
+  text-decoration: none;
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.nav-link:link,
+.nav-link:visited,
+.nav-link:hover,
+.nav-link:active,
+.nav-link:focus-visible {
+  color: #fff !important;
+  text-decoration: none;
+}
+
+.nav-link:hover,
+.nav-link:focus-visible {
+  background-color: rgb(243 150 28 / 0.22);
+}
+
+.nav-link[data-active="true"] {
+  background-color: #f3961c;
+  color: #3b141c !important;
+  transform: none;
+}
+
+.nav-link[data-active="true"]:link,
+.nav-link[data-active="true"]:visited,
+.nav-link[data-active="true"]:hover,
+.nav-link[data-active="true"]:active,
+.nav-link[data-active="true"]:focus-visible {
+  color: #3b141c !important;
+}
+
+.nav-mobile {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+}
+
+.nav-mobile-overlay {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: rgb(0 0 0 / 0.4);
+}
+
+.nav-drawer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  width: min(320px, 85vw);
+  height: 100%;
+  padding-top: 72px;
+  background: var(--color-primary);
+  box-shadow: -8px 0 24px rgb(0 0 0 / 0.25);
+}
+
+.nav-drawer-close {
+  position: absolute;
+  top: 14px;
+  right: 12px;
+}
+
+@media (min-width: 1024px) {
+  .nav-links-desktop {
+    display: flex;
+  }
+
+  .nav-menu-btn,
+  .nav-mobile {
+    display: none;
+  }
+}

@@ -30,7 +30,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${poppins.variable} ${miniver.variable}`}>
+    <html
+      lang="en"
+      className={`${poppins.variable} ${miniver.variable}`}
+      suppressHydrationWarning
+    >
       <head>
         <link
           rel="stylesheet"
@@ -40,7 +44,10 @@ export default function RootLayout({
           referrerPolicy="no-referrer"
         />
       </head>
-      <body className={`${poppins.className} bg-white text-neutral-900 antialiased pt-[72px]`}>
+      <body
+        className={`${poppins.className} bg-white text-neutral-900 antialiased pt-[72px]`}
+        suppressHydrationWarning
+      >
         <Providers>
           <Navbar />
           {children}
