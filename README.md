@@ -17,6 +17,8 @@ A full-stack recipe discovery and sharing platform where food lovers can explore
 - 📖 Recipe pages with hero image, stats, scaled ingredients, directions, and comments
 - ⚖️ Servings scaler that adjusts ingredient amounts on the detail page
 - 🖨 Print-friendly recipe view (uses the servings you picked)
+- 🍳 Cook mode: full-screen steps, large type, tap to next, screen stays awake
+- ⏱ Step timers in cook mode (and on directions) — “Start 12 min timer” parsed from the step
 - 🔗 Share a recipe (device share sheet or copy link)
 - 🛒 Grocery list from selected ingredients (saved on this device)
 - 💬 Comments on recipes (signed-in cooks; author or recipe owner can delete)

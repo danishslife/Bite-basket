@@ -12,6 +12,14 @@ import {
 } from "@/components/ServingsControl";
 import { scaleIngredientList } from "@/utils/scaleIngredients";
 import { addGroceryItems } from "@/utils/grocery";
+import { CookMode } from "@/components/CookMode";
+import {
+  KitchenTimerStrip,
+  StepTimerButtons,
+} from "@/components/KitchenTimers";
+import { useKitchenTimers } from "@/hooks/useKitchenTimers";
+import { useWakeLock } from "@/hooks/useWakeLock";
+import { extractStepDurations } from "@/utils/stepTimers";
 
 interface RecipeDetailLayoutProps {
   recipe: Recipe;
@@ -47,12 +55,23 @@ export const RecipeDetailLayout = ({
     allIndexes(recipe.ingredients.length),
   );
   const [groceryMessage, setGroceryMessage] = useState("");
+  const [cookModeOpen, setCookModeOpen] = useState(false);
+  const { timers, now, startTimer, cancelTimer, clearTimers } =
+    useKitchenTimers();
+  const liveTimer = timers.some((timer) => !timer.ringing);
+
+  useWakeLock(cookModeOpen || liveTimer);
 
   useEffect(() => {
     setServings(originalServings);
     setSelected(allIndexes(recipe.ingredients.length));
     setGroceryMessage("");
   }, [recipe._id, originalServings, recipe.ingredients.length]);
+
+  useEffect(() => {
+    setCookModeOpen(false);
+    clearTimers();
+  }, [recipe._id, clearTimers]);
 
   const scaled = servings !== originalServings;
   const ingredients = useMemo(
@@ -186,6 +205,16 @@ export const RecipeDetailLayout = ({
               </button>
             )}
             <RecipeShareButton name={recipe.name} />
+            {recipe.instructions.length > 0 && (
+              <button
+                type="button"
+                className="rounded-full bg-secondary px-5 py-2.5 text-sm font-semibold text-primary transition hover:brightness-110"
+                onClick={() => setCookModeOpen(true)}
+                aria-haspopup="dialog"
+              >
+                Cook mode
+              </button>
+            )}
             <button
               type="button"
               className={outlineBtn}
@@ -341,18 +370,51 @@ export const RecipeDetailLayout = ({
           </section>
 
           <section className="rounded-2xl border border-neutral-200 p-6">
-            <h2 className="mb-4 border-b-2 border-secondary pb-2 text-xl font-semibold text-primary">
-              Directions
-            </h2>
+            <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2 border-b-2 border-secondary pb-2">
+              <h2 className="text-xl font-semibold text-primary">Directions</h2>
+              {recipe.instructions.length > 0 && (
+                <button
+                  type="button"
+                  className="no-print text-sm font-semibold text-secondary hover:underline"
+                  onClick={() => setCookModeOpen(true)}
+                  aria-haspopup="dialog"
+                >
+                  Cook mode
+                </button>
+              )}
+            </div>
             <ol className="space-y-4">
-              {recipe.instructions.map((step, i) => (
-                <li key={i} className="flex gap-3">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-secondary text-sm font-bold text-primary">
-                    {i + 1}
-                  </span>
-                  <span className="pt-1 text-neutral-800">{step}</span>
-                </li>
-              ))}
+              {recipe.instructions.map((step, i) => {
+                const durations = extractStepDurations(step);
+                return (
+                  <li key={i} className="flex gap-3">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-secondary text-sm font-bold text-primary">
+                      {i + 1}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <span className="pt-1 text-neutral-800">{step}</span>
+                      {durations.length > 0 && (
+                        <div className="mt-2">
+                          <StepTimerButtons
+                            durations={durations}
+                            stepIndex={i}
+                            timers={timers}
+                            now={now}
+                            onStart={(duration, stepIndex) =>
+                              startTimer({
+                                stepIndex,
+                                durationSeconds: duration.seconds,
+                                label: duration.label,
+                              })
+                            }
+                            onCancel={cancelTimer}
+                          />
+                        </div>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
             </ol>
           </section>
         </div>
@@ -363,6 +425,38 @@ export const RecipeDetailLayout = ({
           BiteBasket · {servings} serving{servings === 1 ? "" : "s"}
         </p>
       </div>
+
+      {!cookModeOpen && timers.length > 0 && (
+        <div className="no-print fixed inset-x-0 bottom-4 z-[300] px-4">
+          <div className="mx-auto max-w-lg">
+            <KitchenTimerStrip
+              timers={timers}
+              now={now}
+              onCancel={cancelTimer}
+            />
+          </div>
+        </div>
+      )}
+
+      {cookModeOpen && (
+        <CookMode
+          recipeName={recipe.name}
+          steps={recipe.instructions}
+          ingredients={ingredients}
+          servings={servings}
+          timers={timers}
+          now={now}
+          onStartTimer={(duration, stepIndex) =>
+            startTimer({
+              stepIndex,
+              durationSeconds: duration.seconds,
+              label: duration.label,
+            })
+          }
+          onCancelTimer={cancelTimer}
+          onClose={() => setCookModeOpen(false)}
+        />
+      )}
     </article>
   );
 };
