@@ -1,36 +1,25 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# BiteBasket web (Next.js)
 
-## Getting Started
-
-First, run the development server:
+Run from the **repo root** (starts API + this app):
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Or only the frontend:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+cd web && npm run dev
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Open **http://127.0.0.1:3000** (preferred on Windows) or http://localhost:3000.
 
-## Learn More
+Copy `.env.local.example` → `.env.local` with `NEXT_PUBLIC_API_URL=http://localhost:5000/api`.
 
-To learn more about Next.js, take a look at the following resources:
+## If the page “won’t load”
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. **Wait for Ready** — In the terminal you should see `[web] ✓ Ready` before the site responds. The **first** visit can take **30–60+ seconds** while Next compiles (this repo lives under OneDrive, which slows file I/O on Windows).
+2. **Use 127.0.0.1** — If `localhost` spins forever, use http://127.0.0.1:3000 (IPv6 `::1` issues on some PCs).
+3. **API must be up** — Root `npm run dev` also starts the server on port **5000**. Without it, the home page may show errors after load.
+4. **Port in use** — Stop other `node` processes on 3000/5000 or change ports.
+5. **Polling** — If hot reload breaks, set `WATCHPACK_POLLING=true` in `web/.env.local`.
