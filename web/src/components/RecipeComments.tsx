@@ -87,6 +87,9 @@ export function RecipeComments({
             {comments.length}
           </span>
         )}
+        <span className="ml-2 align-middle text-xs font-semibold uppercase tracking-wide text-neutral-500">
+          Public
+        </span>
       </h2>
 
       {user ? (

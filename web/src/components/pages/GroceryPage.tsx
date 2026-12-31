@@ -51,8 +51,11 @@ export function GroceryPage() {
       </p>
       <h1 className="mt-1 text-3xl font-bold text-primary">Grocery list</h1>
       <p className="mt-2 text-neutral-600">
-        Add ingredients from a recipe, then check them off as you shop. Saved on
-        this device.
+        Add ingredients from a recipe or{" "}
+        <Link href="/plan" className="font-semibold text-secondary underline">
+          this week&apos;s plan
+        </Link>
+        , then check them off as you shop. Saved on this device.
       </p>
 
       {items.length > 0 && (
@@ -84,13 +87,14 @@ export function GroceryPage() {
         <div className="mt-10 rounded-2xl border border-dashed border-neutral-300 p-8 text-center">
           <p className="text-neutral-700">Your list is empty.</p>
           <p className="mt-2 text-sm text-neutral-600">
-            Open a recipe, tick the ingredients you need, and add them here.
+            Plan this week and dump every ingredient here, or tick items on a
+            recipe.
           </p>
           <Link
-            href="/"
+            href="/plan"
             className="mt-6 inline-block rounded-full bg-secondary px-6 py-3 font-semibold text-primary"
           >
-            Browse recipes
+            Plan this week
           </Link>
         </div>
       ) : (

@@ -16,6 +16,12 @@ import {
   createComment,
   deleteComment,
 } from "../controllers/commentController.js";
+import {
+  listNotes,
+  createNote,
+  updateNote,
+  deleteNote,
+} from "../controllers/noteController.js";
 import { protect, optionalProtect } from "../middleware/authMiddleware.js";
 import { validateRequest } from "../middleware/validateRequest.js";
 import { writeRateLimiter } from "../middleware/rateLimit.js";
@@ -30,6 +36,10 @@ import {
   commentBodyValidators,
   commentIdValidators,
 } from "../validators/commentValidators.js";
+import {
+  noteBodyValidators,
+  noteIdValidators,
+} from "../validators/noteValidators.js";
 
 const router = express.Router();
 
@@ -107,6 +117,41 @@ router.delete(
   commentIdValidators,
   validateRequest,
   deleteComment,
+);
+router.get(
+  "/:id/notes",
+  protect,
+  recipeIdValidators,
+  validateRequest,
+  listNotes,
+);
+router.post(
+  "/:id/notes",
+  protect,
+  writeRateLimiter,
+  recipeIdValidators,
+  noteBodyValidators,
+  validateRequest,
+  createNote,
+);
+router.put(
+  "/:id/notes/:noteId",
+  protect,
+  writeRateLimiter,
+  recipeIdValidators,
+  noteIdValidators,
+  noteBodyValidators,
+  validateRequest,
+  updateNote,
+);
+router.delete(
+  "/:id/notes/:noteId",
+  protect,
+  writeRateLimiter,
+  recipeIdValidators,
+  noteIdValidators,
+  validateRequest,
+  deleteNote,
 );
 
 export default router;

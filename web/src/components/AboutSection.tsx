@@ -8,7 +8,7 @@ const values = [
   },
   {
     title: "Cook",
-    body: "Scale a recipe to your table, print a clean copy, and send the ingredients straight to your grocery list.",
+    body: "Plan seven dinners, scale a recipe to your table, and dump the ingredients straight into your grocery list.",
   },
   {
     title: "Share",

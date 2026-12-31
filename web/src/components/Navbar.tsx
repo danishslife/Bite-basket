@@ -10,6 +10,7 @@ type NavKey =
   | "recipes"
   | "about"
   | "grocery"
+  | "plan"
   | "profile"
   | "settings"
   | "login"
@@ -21,6 +22,7 @@ function pathnameToNavKey(pathname: string): NavKey | null {
   if (pathname === "/profile") return "profile";
   if (pathname === "/settings") return "settings";
   if (pathname === "/grocery") return "grocery";
+  if (pathname === "/plan") return "plan";
   if (pathname === "/") return "home";
   return null;
 }
@@ -67,7 +69,8 @@ export const Navbar = () => {
       fromPath === "register" ||
       fromPath === "profile" ||
       fromPath === "settings" ||
-      fromPath === "grocery"
+      fromPath === "grocery" ||
+      fromPath === "plan"
     ) {
       setActiveItem(fromPath);
       return;
@@ -160,6 +163,19 @@ export const Navbar = () => {
       </li>
       <li>
         <Link
+          href="/plan"
+          className="nav-link"
+          data-active={activeItem === "plan" ? "true" : "false"}
+          onClick={() => {
+            selectNav("plan");
+            closeMenu();
+          }}
+        >
+          Week
+        </Link>
+      </li>
+      <li>
+        <Link
           href="/grocery"
           className="nav-link"
           data-active={activeItem === "grocery" ? "true" : "false"}
@@ -249,7 +265,7 @@ export const Navbar = () => {
             closeMenu();
           }}
         >
-          🍲 BiteBasket
+          BiteBasket
         </Link>
 
         <ul className="nav-links-desktop">{items}</ul>

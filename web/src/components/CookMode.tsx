@@ -8,11 +8,20 @@ import {
 } from "@/components/KitchenTimers";
 import { extractStepDurations, type StepDuration } from "@/utils/stepTimers";
 
+interface CookModeNote {
+  _id: string;
+  body: string;
+}
+
 interface CookModeProps {
   recipeName: string;
   steps: string[];
   ingredients: string[];
   servings: number;
+  notes: CookModeNote[];
+  canAddNote: boolean;
+  noteSaving: boolean;
+  onAddNote: (body: string) => Promise<void>;
   timers: KitchenTimer[];
   now: number;
   onStartTimer: (duration: StepDuration, stepIndex: number) => void;
@@ -29,6 +38,10 @@ export function CookMode({
   steps,
   ingredients,
   servings,
+  notes,
+  canAddNote,
+  noteSaving,
+  onAddNote,
   timers,
   now,
   onStartTimer,
@@ -41,7 +54,10 @@ export function CookMode({
   const lastPointerNavAt = useRef(0);
 
   const [index, setIndex] = useState(0);
-  const [showIngredients, setShowIngredients] = useState(false);
+  const [sheet, setSheet] = useState<"ingredients" | "notes" | null>(null);
+  const [doneNote, setDoneNote] = useState("");
+  const [doneNoteSaved, setDoneNoteSaved] = useState(false);
+  const [doneNoteError, setDoneNoteError] = useState("");
 
   const total = steps.length;
   const done = total === 0 || index >= total;
@@ -55,17 +71,20 @@ export function CookMode({
   );
 
   const goNext = useCallback(() => {
-    setShowIngredients(false);
+    setSheet(null);
     setIndex((prev) => Math.min(prev + 1, total));
   }, [total]);
 
   const goPrev = useCallback(() => {
-    setShowIngredients(false);
+    setSheet(null);
     setIndex((prev) => Math.max(prev - 1, 0));
   }, []);
 
   const restart = useCallback(() => {
-    setShowIngredients(false);
+    setSheet(null);
+    setDoneNote("");
+    setDoneNoteSaved(false);
+    setDoneNoteError("");
     setIndex(0);
   }, []);
 
@@ -94,14 +113,25 @@ export function CookMode({
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      const inField =
+        event.target instanceof HTMLElement &&
+        event.target.closest("button, a, [role='button'], textarea, input, select");
+
       if (event.key === "Escape") {
-        if (showIngredients) {
-          setShowIngredients(false);
+        if (sheet) {
+          setSheet(null);
+          return;
+        }
+        if (
+          event.target instanceof HTMLElement &&
+          event.target.closest("textarea, input")
+        ) {
           return;
         }
         onClose();
         return;
       }
+      if (inField) return;
       if (event.key === "ArrowLeft") {
         event.preventDefault();
         goPrev();
@@ -112,12 +142,6 @@ export function CookMode({
         event.key === " " ||
         event.key === "Enter"
       ) {
-        if (
-          event.target instanceof HTMLElement &&
-          event.target.closest("button, a, [role='button']")
-        ) {
-          return;
-        }
         event.preventDefault();
         if (done) onClose();
         else goNext();
@@ -126,7 +150,7 @@ export function CookMode({
 
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [done, goNext, goPrev, onClose, showIngredients]);
+  }, [done, goNext, goPrev, onClose, sheet]);
 
   const stepFromPointer = (direction: "next" | "prev") => {
     const now = Date.now();
@@ -246,7 +270,7 @@ export function CookMode({
       )}
 
       {done ? (
-        <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-6 text-center">
+        <div className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto px-6 py-4 text-center">
           <p className="font-miniver text-3xl text-secondary sm:text-4xl">
             All done
           </p>
@@ -257,6 +281,61 @@ export function CookMode({
             {total} {total === 1 ? "step" : "steps"} · {servings}{" "}
             {servings === 1 ? "serving" : "servings"}
           </p>
+          {canAddNote && (
+            <form
+              className="mt-6 w-full max-w-md text-left"
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const text = doneNote.trim();
+                if (!text) return;
+                setDoneNoteError("");
+                try {
+                  await onAddNote(text);
+                  setDoneNote("");
+                  setDoneNoteSaved(true);
+                } catch {
+                  setDoneNoteError("Could not save that note.");
+                }
+              }}
+            >
+              <label
+                htmlFor="cook-done-note"
+                className="text-sm font-semibold text-primary"
+              >
+                Note for next time
+                <span className="ml-2 text-xs font-semibold uppercase tracking-wide text-secondary">
+                  Private
+                </span>
+              </label>
+              <textarea
+                id="cook-done-note"
+                value={doneNote}
+                onChange={(e) => {
+                  setDoneNote(e.target.value);
+                  setDoneNoteSaved(false);
+                }}
+                maxLength={400}
+                rows={3}
+                placeholder="Kids liked this, use less salt…"
+                className="mt-2 w-full rounded-lg border-2 border-neutral-200 bg-white px-4 py-3 text-base outline-none focus:border-secondary"
+              />
+              {doneNoteSaved && (
+                <p className="mt-2 text-sm text-neutral-600">
+                  Saved — it will still be here the next time you cook this.
+                </p>
+              )}
+              {doneNoteError && (
+                <p className="mt-2 text-sm text-red-700">{doneNoteError}</p>
+              )}
+              <button
+                type="submit"
+                disabled={noteSaving || !doneNote.trim()}
+                className="mt-3 rounded-full bg-secondary px-5 py-2 text-sm font-semibold text-primary disabled:opacity-60"
+              >
+                {noteSaving ? "Saving…" : "Save private note"}
+              </button>
+            </form>
+          )}
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <button
               type="button"
@@ -320,11 +399,25 @@ export function CookMode({
           <button
             type="button"
             className="rounded-full border-2 border-primary px-3 py-2.5 text-sm font-semibold hover:bg-primary/5 sm:px-4 disabled:opacity-40"
-            onClick={() => setShowIngredients((open) => !open)}
-            aria-expanded={showIngredients}
+            onClick={() =>
+              setSheet((open) => (open === "ingredients" ? null : "ingredients"))
+            }
+            aria-expanded={sheet === "ingredients"}
             aria-controls="cook-mode-ingredients"
           >
             Ingredients
+          </button>
+          <button
+            type="button"
+            className="rounded-full border-2 border-primary px-3 py-2.5 text-sm font-semibold hover:bg-primary/5 sm:px-4"
+            onClick={() =>
+              setSheet((open) => (open === "notes" ? null : "notes"))
+            }
+            aria-expanded={sheet === "notes"}
+            aria-controls="cook-mode-notes"
+          >
+            Notes
+            {notes.length > 0 ? ` (${notes.length})` : ""}
           </button>
           <button
             type="button"
@@ -354,13 +447,13 @@ export function CookMode({
         </div>
       </footer>
 
-      {showIngredients && (
+      {sheet === "ingredients" && (
         <div className="absolute inset-0 z-10 flex flex-col justify-end">
           <button
             type="button"
             className="absolute inset-0 bg-primary/40"
             aria-label="Close ingredients"
-            onClick={() => setShowIngredients(false)}
+            onClick={() => setSheet(null)}
           />
           <div
             id="cook-mode-ingredients"
@@ -377,7 +470,7 @@ export function CookMode({
               <button
                 type="button"
                 className="text-sm font-semibold text-secondary hover:underline"
-                onClick={() => setShowIngredients(false)}
+                onClick={() => setSheet(null)}
               >
                 Hide
               </button>
@@ -393,6 +486,59 @@ export function CookMode({
                       aria-hidden="true"
                     />
                     <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+      )}
+
+      {sheet === "notes" && (
+        <div className="absolute inset-0 z-10 flex flex-col justify-end">
+          <button
+            type="button"
+            className="absolute inset-0 bg-primary/40"
+            aria-label="Close notes"
+            onClick={() => setSheet(null)}
+          />
+          <div
+            id="cook-mode-notes"
+            className="relative max-h-[70vh] overflow-y-auto rounded-t-3xl bg-white px-5 py-5 shadow-xl"
+            style={{ paddingBottom: "max(1.25rem, env(safe-area-inset-bottom))" }}
+          >
+            <div className="mb-4 flex items-baseline justify-between gap-3">
+              <h3 className="text-lg font-semibold">
+                Your notes
+                <span className="ml-2 text-xs font-semibold uppercase tracking-wide text-secondary">
+                  Private
+                </span>
+              </h3>
+              <button
+                type="button"
+                className="text-sm font-semibold text-secondary hover:underline"
+                onClick={() => setSheet(null)}
+              >
+                Hide
+              </button>
+            </div>
+            {!canAddNote ? (
+              <p className="text-neutral-600">
+                Sign in to keep private notes on this recipe.
+              </p>
+            ) : notes.length === 0 ? (
+              <p className="text-neutral-600">
+                No notes yet. Finish cooking to add one for next time.
+              </p>
+            ) : (
+              <ul className="space-y-3 text-lg text-neutral-800">
+                {notes.map((note) => (
+                  <li key={note._id} className="flex gap-3">
+                    <span
+                      className="mt-2 h-2 w-2 shrink-0 rounded-full bg-secondary"
+                      aria-hidden="true"
+                    />
+                    <span className="whitespace-pre-wrap">{note.body}</span>
                   </li>
                 ))}
               </ul>

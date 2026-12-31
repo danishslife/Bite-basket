@@ -2,6 +2,7 @@
 import Recipe from "../models/Recipe.js";
 import RecipeRating from "../models/RecipeRating.js";
 import RecipeComment from "../models/RecipeComment.js";
+import RecipeNote from "../models/RecipeNote.js";
 import User from "../models/User.js";
 import {
   pickRecipeCreateBody,
@@ -379,6 +380,7 @@ const deleteRecipe = async (req, res) => {
     await Promise.all([
       RecipeComment.deleteMany({ recipe: recipe._id }),
       RecipeRating.deleteMany({ recipe: recipe._id }),
+      RecipeNote.deleteMany({ recipe: recipe._id }),
       User.updateMany(
         { bookmarks: req.params.id },
         { $pull: { bookmarks: req.params.id } },

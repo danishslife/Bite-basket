@@ -14,14 +14,16 @@ A full-stack recipe discovery and sharing platform where food lovers can explore
 - 👨‍🍳 Public cook kitchens (`/chefs/[id]`) with Posted and Saved tabs
 - 🔖 Bookmark recipes; saved lists are public on a cook’s kitchen
 - 📝 Create and edit recipes, with **Cloudinary photo upload**
-- 📖 Recipe pages with hero image, stats, scaled ingredients, directions, and comments
+- 📖 Recipe pages with hero image, stats, scaled ingredients, directions, comments, and private notes
 - ⚖️ Servings scaler that adjusts ingredient amounts on the detail page
 - 🖨 Print-friendly recipe view (uses the servings you picked)
 - 🍳 Cook mode: full-screen steps, large type, tap to next, screen stays awake
 - ⏱ Step timers in cook mode (and on directions) — “Start 12 min timer” parsed from the step
 - 🔗 Share a recipe (device share sheet or copy link)
-- 🛒 Grocery list from selected ingredients (saved on this device)
+- 📅 This week: 7-day board from saved recipes (drag or tap) that dumps ingredients into the grocery list
+- 🛒 Grocery list from selected ingredients or the week plan (saved on this device)
 - 💬 Comments on recipes (signed-in cooks; author or recipe owner can delete)
+- 🗒️ Private recipe notes — “use less salt,” “kids liked this” — only you see them, and they stay the next time you cook
 - ✏️ Edit and delete your own recipes from profile or the recipe page
 - 📱 Responsive layout, hamburger nav, About section, and site footer
 - 🛡 Input validation, rate limits on auth/writes, and safer recipe updates

@@ -285,6 +285,91 @@ async function main() {
       !(afterDeleteComments.body?.comments ?? []).some((c) => c._id === commentId),
   );
 
+  const noAuthNotes = await req(`/recipes/${recipeId}/notes`);
+  ok("GET notes requires auth", noAuthNotes.status === 401);
+
+  const postedNote = await req(`/recipes/${recipeId}/notes`, {
+    method: "POST",
+    headers: { Cookie: jar.cookie },
+    body: JSON.stringify({ body: "  Use less salt.  " }),
+  });
+  ok(
+    "POST note",
+    postedNote.status === 201 &&
+      postedNote.body?.body === "Use less salt." &&
+      postedNote.body?.user === undefined,
+  );
+  const noteId = postedNote.body?._id;
+
+  const listedNotes = await req(`/recipes/${recipeId}/notes`, {
+    headers: { Cookie: jar.cookie },
+  });
+  ok(
+    "GET notes lists own note",
+    listedNotes.status === 200 &&
+      listedNotes.body?.notes?.some((n) => n._id === noteId),
+  );
+
+  const updatedNote = await req(`/recipes/${recipeId}/notes/${noteId}`, {
+    method: "PUT",
+    headers: { Cookie: jar.cookie },
+    body: JSON.stringify({ body: "Kids liked this." }),
+  });
+  ok(
+    "PUT note",
+    updatedNote.status === 200 && updatedNote.body?.body === "Kids liked this.",
+  );
+
+  const blankNote = await req(`/recipes/${recipeId}/notes`, {
+    method: "POST",
+    headers: { Cookie: jar.cookie },
+    body: JSON.stringify({ body: "   " }),
+  });
+  ok("blank note rejected", blankNote.status === 400);
+
+  const email2 = `plan1notes_${Date.now()}@test.local`;
+  const other = await req("/auth/register", {
+    method: "POST",
+    body: JSON.stringify({
+      name: "Other Cook",
+      email: email2,
+      password: "testpass123",
+    }),
+  });
+  const otherCookie = other.headers.get("set-cookie")?.split(";")[0] ?? "";
+  ok("second user for notes privacy", other.status === 201 && !!otherCookie);
+
+  const otherNotes = await req(`/recipes/${recipeId}/notes`, {
+    headers: { Cookie: otherCookie },
+  });
+  ok(
+    "other user cannot see private notes",
+    otherNotes.status === 200 &&
+      Array.isArray(otherNotes.body?.notes) &&
+      otherNotes.body.notes.length === 0,
+  );
+
+  const stealNote = await req(`/recipes/${recipeId}/notes/${noteId}`, {
+    method: "DELETE",
+    headers: { Cookie: otherCookie },
+  });
+  ok("cannot delete another user's note", stealNote.status === 404);
+
+  const deletedNote = await req(`/recipes/${recipeId}/notes/${noteId}`, {
+    method: "DELETE",
+    headers: { Cookie: jar.cookie },
+  });
+  ok("DELETE own note", deletedNote.status === 200);
+
+  const afterDeleteNotes = await req(`/recipes/${recipeId}/notes`, {
+    headers: { Cookie: jar.cookie },
+  });
+  ok(
+    "note gone after delete",
+    afterDeleteNotes.status === 200 &&
+      !(afterDeleteNotes.body?.notes ?? []).some((n) => n._id === noteId),
+  );
+
   const profile = await req("/auth/profile", {
     headers: { Cookie: jar.cookie },
   });

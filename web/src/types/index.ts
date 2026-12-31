@@ -78,6 +78,13 @@ export interface RecipeComment {
   };
 }
 
+export interface RecipeNote {
+  _id: string;
+  body: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface ChefRecipeList {
   recipes: Recipe[];
   page: number;

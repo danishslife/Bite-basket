@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { Recipe } from "@/types";
 import { RecipePhoto } from "@/components/RecipePhoto";
 import { RecipeShareButton } from "@/components/RecipeShareButton";
+import { AddToWeekButton } from "@/components/AddToWeekButton";
 import {
   MAX_SERVINGS,
   MIN_SERVINGS,
@@ -20,6 +21,8 @@ import {
 import { useKitchenTimers } from "@/hooks/useKitchenTimers";
 import { useWakeLock } from "@/hooks/useWakeLock";
 import { extractStepDurations } from "@/utils/stepTimers";
+import { RecipeNotes } from "@/components/RecipeNotes";
+import { useRecipeNotes } from "@/hooks/useRecipeNotes";
 
 interface RecipeDetailLayoutProps {
   recipe: Recipe;
@@ -59,6 +62,17 @@ export const RecipeDetailLayout = ({
   const { timers, now, startTimer, cancelTimer, clearTimers } =
     useKitchenTimers();
   const liveTimer = timers.some((timer) => !timer.ringing);
+  const {
+    signedIn,
+    notes,
+    loading: notesLoading,
+    error: notesError,
+    adding: notesAdding,
+    savingId: notesSavingId,
+    addNote,
+    updateNote,
+    deleteNote,
+  } = useRecipeNotes(recipe._id);
 
   useWakeLock(cookModeOpen || liveTimer);
 
@@ -204,6 +218,7 @@ export const RecipeDetailLayout = ({
                     : "Save recipe"}
               </button>
             )}
+            <AddToWeekButton recipe={recipe} />
             <RecipeShareButton name={recipe.name} />
             {recipe.instructions.length > 0 && (
               <button
@@ -419,6 +434,18 @@ export const RecipeDetailLayout = ({
           </section>
         </div>
 
+        <RecipeNotes
+          notes={notes}
+          loading={notesLoading}
+          error={notesError}
+          signedIn={signedIn}
+          adding={notesAdding}
+          savingId={notesSavingId}
+          onAdd={addNote}
+          onUpdate={updateNote}
+          onDelete={deleteNote}
+        />
+
         {below}
 
         <p className="mt-10 hidden text-xs text-neutral-500 print:block">
@@ -444,6 +471,10 @@ export const RecipeDetailLayout = ({
           steps={recipe.instructions}
           ingredients={ingredients}
           servings={servings}
+          notes={notes}
+          canAddNote={signedIn}
+          noteSaving={notesAdding}
+          onAddNote={addNote}
           timers={timers}
           now={now}
           onStartTimer={(duration, stepIndex) =>

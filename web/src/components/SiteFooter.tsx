@@ -58,7 +58,7 @@ export function SiteFooter() {
       <div className="mx-auto grid max-w-[1300px] gap-10 px-5 py-12 sm:grid-cols-2 lg:grid-cols-4">
         <div className="sm:col-span-2 lg:col-span-1">
           <Link href="/" className="text-xl font-semibold">
-            🍲 BiteBasket
+            BiteBasket
           </Link>
           <p className="mt-3 max-w-xs text-sm leading-relaxed text-white/65">
             A community kitchen for discovering, saving, and sharing real home
@@ -92,6 +92,11 @@ export function SiteFooter() {
                 className="hover:text-secondary"
               >
                 About
+              </Link>
+            </li>
+            <li>
+              <Link href="/plan" className="hover:text-secondary">
+                This week
               </Link>
             </li>
             <li>
