@@ -1,9 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
 import type { Recipe } from "@/types";
-import { recipeImageUrl } from "@/utils/recipeImage";
+import { RecipePhoto } from "@/components/RecipePhoto";
 
 interface RecipeDetailLayoutProps {
   recipe: Recipe;
@@ -27,19 +26,10 @@ export const RecipeDetailLayout = ({
   const totalTime = recipe.prepTimeMinutes + recipe.cookTimeMinutes;
   const ratingCount = recipe.ratingCount ?? 0;
   const showAverage = recipe.rating > 0;
-  const imgSrc = recipeImageUrl(recipe.image);
-
   return (
     <article>
       <header className="relative min-h-[280px] overflow-hidden md:min-h-[380px]">
-        <Image
-          src={imgSrc}
-          alt=""
-          fill
-          className="object-cover"
-          priority
-          unoptimized={imgSrc.startsWith("http")}
-        />
+        <RecipePhoto src={recipe.image} alt="" priority />
         <div className="absolute inset-0 bg-gradient-to-t from-primary/90 via-primary/40 to-transparent" />
         <div className="relative mx-auto flex min-h-[280px] max-w-[1300px] flex-col justify-end px-5 pb-10 md:min-h-[380px]">
           {recipe.mealType?.length > 0 && (

@@ -1,9 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
 import type { Recipe } from "@/types";
-import { recipeImageUrl } from "@/utils/recipeImage";
+import { RecipePhoto } from "@/components/RecipePhoto";
 
 interface RecipeCardProps {
   recipe: Recipe;
@@ -28,7 +27,6 @@ export const RecipeCard = ({
   style,
 }: RecipeCardProps) => {
   const totalTime = recipe.prepTimeMinutes + recipe.cookTimeMinutes;
-  const imgSrc = recipeImageUrl(recipe.image);
 
   return (
     <li
@@ -67,13 +65,10 @@ export const RecipeCard = ({
 
       <Link href={`/recipes/${recipe._id}`} className="block text-inherit no-underline">
         <div className="relative aspect-[4/3] w-full overflow-hidden">
-          <Image
-            src={imgSrc}
+          <RecipePhoto
+            src={recipe.image}
             alt={recipe.name}
-            fill
-            className="object-cover"
             sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-            unoptimized={imgSrc.startsWith("http")}
           />
         </div>
         <p className="truncate px-4 pt-4 text-lg font-semibold text-primary" title={recipe.name}>
