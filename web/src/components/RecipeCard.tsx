@@ -9,6 +9,7 @@ interface RecipeCardProps {
   bookmarked?: boolean;
   onBookmarkClick?: (e: React.MouseEvent, recipeId: string) => void;
   showBookmark?: boolean;
+  showAuthor?: boolean;
   ownerActions?: {
     onEdit: (e: React.MouseEvent) => void;
     onDelete: (e: React.MouseEvent) => void;
@@ -22,6 +23,7 @@ export const RecipeCard = ({
   bookmarked = false,
   onBookmarkClick,
   showBookmark = true,
+  showAuthor = true,
   ownerActions,
   className = "",
   style,
@@ -74,7 +76,7 @@ export const RecipeCard = ({
         <p className="truncate px-4 pt-4 text-lg font-semibold text-primary" title={recipe.name}>
           {recipe.name}
         </p>
-        <div className="px-4 pb-4 pt-2">
+        <div className={`px-4 pt-2 ${showAuthor && recipe.postedBy?._id ? "pb-2" : "pb-4"}`}>
           <p className="text-sm text-neutral-600">{recipe.cuisine} Cuisine</p>
           <div className="mt-2 flex flex-wrap gap-3 text-sm text-neutral-700">
             <span>⏱ {totalTime} min</span>
@@ -82,6 +84,17 @@ export const RecipeCard = ({
           </div>
         </div>
       </Link>
+      {showAuthor && recipe.postedBy?._id && (
+        <p className="px-4 pb-4 text-sm text-neutral-600">
+          By{" "}
+          <Link
+            href={`/chefs/${recipe.postedBy._id}`}
+            className="font-semibold text-secondary hover:underline"
+          >
+            {recipe.postedBy.name}
+          </Link>
+        </p>
+      )}
     </li>
   );
 };

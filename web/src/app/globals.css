@@ -188,3 +188,31 @@ button {
     display: none;
   }
 }
+
+@media print {
+  .site-header,
+  .nav-mobile,
+  .no-print,
+  nextjs-portal,
+  [data-next-badge] {
+    display: none !important;
+  }
+
+  body {
+    padding-top: 0 !important;
+    background: #fff !important;
+    color: #1a1a1a !important;
+  }
+
+  a {
+    color: inherit !important;
+  }
+
+  .recipe-columns {
+    display: block !important;
+  }
+
+  .recipe-columns > section + section {
+    margin-top: 1.5rem;
+  }
+}

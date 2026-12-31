@@ -9,15 +9,19 @@ A full-stack recipe discovery and sharing platform where food lovers can explore
 ## ✨ Features
 
 - 🔐 JWT authentication with secure httpOnly cookies
-- 👤 User registration, login, and profile pages
+- 👤 Registration, login, profile, and **Settings** (name, password, avatar)
 - 🍽 Browse recipes with search, cuisine/difficulty/meal/time filters, sort, and pagination
-- 🔖 Bookmark and save favorite recipes
-- 📝 Post your own recipes with a full form
-- 📖 Dedicated recipe pages with hero image, stats bar, and step-by-step directions
-- ✏️ Edit and delete your own recipes from profile or recipe page
-- 📱 Fully responsive with mobile hamburger menu
-- ⚡ Smooth scroll navigation
-- 🎨 Consistent design system across all pages
+- 👨‍🍳 Public cook kitchens (`/chefs/[id]`) with Posted and Saved tabs
+- 🔖 Bookmark recipes; saved lists are public on a cook’s kitchen
+- 📝 Create and edit recipes, with **Cloudinary photo upload**
+- 📖 Recipe pages with hero image, stats, scaled ingredients, directions, and comments
+- ⚖️ Servings scaler that adjusts ingredient amounts on the detail page
+- 🖨 Print-friendly recipe view (uses the servings you picked)
+- 🔗 Share a recipe (device share sheet or copy link)
+- 🛒 Grocery list from selected ingredients (saved on this device)
+- 💬 Comments on recipes (signed-in cooks; author or recipe owner can delete)
+- ✏️ Edit and delete your own recipes from profile or the recipe page
+- 📱 Responsive layout, hamburger nav, About section, and site footer
 - 🛡 Input validation, rate limits on auth/writes, and safer recipe updates
 - ⭐ Rate recipes (1–5 stars) when signed in; sort by highest rated
 - 🧭 Branded in-app 404 page for unknown routes
@@ -52,6 +56,10 @@ A full-stack recipe discovery and sharing platform where food lovers can explore
 | --- | --- | --- |
 | Railway | `MONGO_URI`, `JWT_SECRET`, `NODE_ENV=production`, `CLIENT_URL` | `CLIENT_URL=https://bite-basket-iota.vercel.app` |
 | Vercel (`web/`) | `NEXT_PUBLIC_API_URL` | `https://bite-basket-production.up.railway.app/api` |
+| Vercel (`web/`) | `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME` | Cloudinary cloud name (public) |
+| Vercel (`web/`) | `NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET` | `bitebasket_recipes` |
+| Vercel (`web/`) | `NEXT_PUBLIC_CLOUDINARY_AVATAR_PRESET` | `bitebasket_avatars` |
+| Vercel (`web/`) | `NEXT_PUBLIC_SITE_URL` (optional) | `https://bite-basket-iota.vercel.app` |
 
 **Vercel project settings (frontend)**
 
@@ -135,6 +143,10 @@ Create `web/.env.local`:
 
 ```
 NEXT_PUBLIC_API_URL=http://localhost:5000/api
+NEXT_PUBLIC_SITE_URL=http://localhost:3000
+NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME=your_cloud_name
+NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET=bitebasket_recipes
+NEXT_PUBLIC_CLOUDINARY_AVATAR_PRESET=bitebasket_avatars
 ```
 
 ```bash
@@ -143,39 +155,40 @@ npm run dev
 
 Opens [http://localhost:3000](http://localhost:3000). The API should run on port **5000** with CORS allowing `localhost:3000`.
 
-Open `http://localhost:5173` in your browser.
+Unsigned Cloudinary presets used by the app: `bitebasket_recipes` (folder `bitebasket/recipes`) and `bitebasket_avatars` (folder `bitebasket/avatars`).
 
-### Recipe discovery API
+### Recipe and cook APIs
 
 ```
-GET /api/recipes?search=chicken&cuisine=Italian&difficulty=Easy&mealType=Dinner&maxTime=30&sort=newest&page=1&limit=12
-GET /api/recipes/facets
+GET  /api/recipes?search=chicken&cuisine=Italian&difficulty=Easy&mealType=Dinner&maxTime=30&sort=newest&page=1&limit=12
+GET  /api/recipes/facets
+GET  /api/recipes/:id
+GET  /api/chefs/:id
+GET  /api/chefs/:id/recipes
+GET  /api/chefs/:id/bookmarks
+GET  /api/recipes/:id/comments
+POST /api/recipes/:id/comments          # auth
+PUT  /api/auth/profile                  # name, avatar, password
 ```
 
-`sort` can be `newest`, `relevant`, `rating`, or `quick`. The list response is `{ recipes, page, limit, total, totalPages }`.
+`sort` can be `newest`, `relevant`, `rating`, or `quick`. The list response is `{ recipes, page, limit, total, totalPages }`. Public chef payloads never include email.
 
 ---
 
 ## 📁 Project Structure
+
+```
 BiteBasket/
 ├── package.json            # Root scripts (npm run dev)
-├── client/                 # React + TypeScript frontend
-│   ├── src/
-│   │   ├── api/            # Axios instance
-│   │   ├── components/     # Navbar, RecipeCard, RecipeForm, …
-│   │   ├── context/        # Auth context
-│   │   ├── pages/          # Home, RecipeDetail, EditRecipe, Profile, …
-│   │   └── types/          # TypeScript interfaces
-│   └── index.html
-│
-└── server/                 # Express backend
-    ├── config/             # MongoDB connection
-    ├── controllers/        # Route logic
-    ├── middleware/         # Auth middleware
-    ├── models/             # Mongoose schemas
-    ├── routes/             # Express routers
-    ├── utils/              # JWT token generator
+├── web/                    # Next.js 15 App Router frontend (production)
+│   └── src/app/            # Home, recipes, chefs, grocery, settings, profile
+├── client/                 # Legacy Vite SPA (reference only)
+└── server/                 # Express API on Railway
+    ├── controllers/        # Recipes, auth, chefs, comments
+    ├── models/             # User, Recipe, RecipeRating, RecipeComment
+    ├── routes/
     └── server.js
+```
 
 ---
 
@@ -183,7 +196,9 @@ BiteBasket/
 
 - Building a full MERN stack application from scratch
 - JWT authentication with httpOnly cookies and CORS configuration
-- Designing and consuming a RESTful API
+- Next.js App Router alongside a long-lived Express API
+- Cloudinary unsigned uploads for recipe photos and avatars
+- Designing and consuming a RESTful API (public kitchens, comments, profile)
 - Managing global state with React Context API
 - TypeScript interfaces and type safety in React
 - Deploying a full-stack app with separate frontend and backend services

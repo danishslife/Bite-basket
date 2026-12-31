@@ -8,6 +8,7 @@ import connectDB from "./config/db.js";
 import { assertEnv } from "./config/env.js";
 import authRoutes from "./routes/authRoutes.js";
 import recipeRoutes from "./routes/recipeRoutes.js";
+import chefRoutes from "./routes/chefRoutes.js";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
 import "./models/Recipe.js";
 
@@ -42,6 +43,7 @@ app.use(cookieParser());
 
 app.use("/api/auth", authRoutes);
 app.use("/api/recipes", recipeRoutes);
+app.use("/api/chefs", chefRoutes);
 
 app.get("/", (req, res) => {
   res.json({ message: "BiteBasket API is running" });

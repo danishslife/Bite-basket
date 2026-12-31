@@ -3,11 +3,10 @@
 import { useState, useEffect } from "react";
 import type { FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import Image from "next/image";
 import { useAuth } from "@/context/AuthContext";
 import api from "@/lib/api";
 import type { Recipe } from "@/types";
-import { recipeImageUrl } from "@/utils/recipeImage";
+import { RecipePhotoField } from "@/components/RecipePhotoField";
 
 interface RecipeFormData {
   name: string;
@@ -207,16 +206,6 @@ export const RecipeForm = ({ mode, recipeId }: RecipeFormProps) => {
     }
   };
 
-  const isValidImageUrl = (url: string) => {
-    if (!url.trim()) return false;
-    try {
-      const parsed = new URL(url);
-      return parsed.protocol === "http:" || parsed.protocol === "https:";
-    } catch {
-      return false;
-    }
-  };
-
   const title = mode === "edit" ? "Edit Your Recipe" : "Share Your Recipe";
   const subtitle =
     mode === "edit"
@@ -230,10 +219,6 @@ export const RecipeForm = ({ mode, recipeId }: RecipeFormProps) => {
       <div className="py-20 text-center text-neutral-600">Loading recipe...</div>
     );
   }
-
-  const previewSrc = isValidImageUrl(formData.image)
-    ? formData.image
-    : recipeImageUrl(formData.image);
 
   const sectionHeading = (first?: boolean) =>
     `text-lg font-semibold text-primary border-b-2 border-secondary pb-2 mb-5 ${
@@ -397,33 +382,15 @@ export const RecipeForm = ({ mode, recipeId }: RecipeFormProps) => {
           </div>
         </div>
 
-        <h3 className={sectionHeading()}>Image</h3>
-        <div>
-          <FieldLabel>Image URL (optional)</FieldLabel>
-          <input
-            type="text"
-            placeholder="https://example.com/image.jpg"
-            value={formData.image}
-            onChange={(e) => updateField("image", e.target.value)}
-            onFocus={() => setFocusedField("image")}
-            onBlur={() => setFocusedField(null)}
-            className={inputClass(focusedField === "image")}
-          />
-          <p className="mt-1 text-xs text-neutral-500">
-            Paste a direct link to an image of your dish
-          </p>
-          {(isValidImageUrl(formData.image) || formData.image === "") && (
-            <div className="relative mt-4 aspect-video w-full max-w-md overflow-hidden rounded-xl">
-              <Image
-                src={previewSrc}
-                alt="Recipe preview"
-                fill
-                className="object-cover"
-                unoptimized
-              />
-            </div>
-          )}
-        </div>
+        <h3 className={sectionHeading()}>Photo</h3>
+        <RecipePhotoField
+          value={formData.image}
+          onChange={(url) => updateField("image", url)}
+          focused={focusedField === "image"}
+          onFocus={() => setFocusedField("image")}
+          onBlur={() => setFocusedField(null)}
+          inputClass={inputClass}
+        />
 
         <h3 className={sectionHeading()}>Ingredients</h3>
         {formData.ingredients.map((ingredient, index) => (

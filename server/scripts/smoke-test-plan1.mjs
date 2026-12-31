@@ -60,6 +60,10 @@ async function main() {
       typeof list.body?.totalPages === "number",
   );
   const firstId = list.body?.recipes?.[0]?._id;
+  ok(
+    "recipe list postedBy has no email",
+    (list.body?.recipes ?? []).every((r) => r.postedBy?.email === undefined),
+  );
 
   const facets = await req("/recipes/facets");
   ok(
@@ -98,6 +102,7 @@ async function main() {
   if (firstId) {
     const one = await req(`/recipes/${firstId}`);
     ok("GET /recipes/:id", one.status === 200 && one.body._id === firstId);
+    ok("recipe detail postedBy has no email", one.body?.postedBy?.email === undefined);
 
     const bad = await req("/recipes/not-a-valid-id");
     ok("invalid id returns 400", bad.status === 400);
@@ -120,6 +125,11 @@ async function main() {
   });
   storeCookies(reg);
   ok("register", reg.status === 201);
+  ok(
+    "register splits name",
+    reg.body?.firstName === "Plan1" && reg.body?.lastName === "Tester",
+  );
+  const chefId = reg.body?._id;
 
   const meRecipes = await req("/recipes/user/me", {
     headers: { Cookie: jar.cookie },
@@ -165,6 +175,39 @@ async function main() {
   });
   ok("bookmark", bookmark.status === 200);
 
+  const badChef = await req("/chefs/not-a-valid-id");
+  ok("invalid chef id returns 400", badChef.status === 400);
+
+  const missingChef = await req("/chefs/000000000000000000000000");
+  ok("missing chef returns 404", missingChef.status === 404);
+
+  const chef = await req(`/chefs/${chefId}`);
+  ok(
+    "GET /chefs/:id",
+    chef.status === 200 &&
+      chef.body?._id === chefId &&
+      chef.body?.name === "Plan1 Tester" &&
+      chef.body?.email === undefined &&
+      chef.body?.recipeCount === 1 &&
+      chef.body?.bookmarkCount === 1,
+  );
+
+  const chefRecipes = await req(`/chefs/${chefId}/recipes`);
+  ok(
+    "GET /chefs/:id/recipes",
+    chefRecipes.status === 200 &&
+      chefRecipes.body?.recipes?.some((r) => r._id === recipeId) &&
+      (chefRecipes.body?.recipes ?? []).every((r) => r.postedBy?.email === undefined),
+  );
+
+  const chefSaved = await req(`/chefs/${chefId}/bookmarks`);
+  ok(
+    "GET /chefs/:id/bookmarks",
+    chefSaved.status === 200 &&
+      chefSaved.body?.recipes?.some((r) => r._id === recipeId) &&
+      (chefSaved.body?.recipes ?? []).every((r) => r.postedBy?.email === undefined),
+  );
+
   const noAuthRate = await req(`/recipes/${recipeId}/rate`, {
     method: "PUT",
     body: JSON.stringify({ rating: 5 }),
@@ -183,6 +226,65 @@ async function main() {
       rated.body.ratingCount >= 1,
   );
 
+  const noAuthComment = await req(`/recipes/${recipeId}/comments`, {
+    method: "POST",
+    body: JSON.stringify({ body: "Looks tasty" }),
+  });
+  ok("comment requires auth", noAuthComment.status === 401);
+
+  const emptyComments = await req(`/recipes/${recipeId}/comments`);
+  ok(
+    "GET comments empty",
+    emptyComments.status === 200 &&
+      Array.isArray(emptyComments.body?.comments) &&
+      emptyComments.body.comments.length === 0,
+  );
+
+  const postedComment = await req(`/recipes/${recipeId}/comments`, {
+    method: "POST",
+    headers: { Cookie: jar.cookie },
+    body: JSON.stringify({ body: "  Made this tonight.  " }),
+  });
+  ok(
+    "POST comment",
+    postedComment.status === 201 &&
+      postedComment.body?.body === "Made this tonight." &&
+      postedComment.body?.user?.email === undefined &&
+      postedComment.body?.user?.name,
+  );
+  const commentId = postedComment.body?._id;
+
+  const listedComments = await req(`/recipes/${recipeId}/comments`);
+  ok(
+    "GET comments lists post",
+    listedComments.status === 200 &&
+      listedComments.body?.comments?.some((c) => c._id === commentId) &&
+      (listedComments.body?.comments ?? []).every((c) => c.user?.email === undefined),
+  );
+
+  const blankComment = await req(`/recipes/${recipeId}/comments`, {
+    method: "POST",
+    headers: { Cookie: jar.cookie },
+    body: JSON.stringify({ body: "   " }),
+  });
+  ok("blank comment rejected", blankComment.status === 400);
+
+  const deletedComment = await req(
+    `/recipes/${recipeId}/comments/${commentId}`,
+    {
+      method: "DELETE",
+      headers: { Cookie: jar.cookie },
+    },
+  );
+  ok("DELETE own comment", deletedComment.status === 200);
+
+  const afterDeleteComments = await req(`/recipes/${recipeId}/comments`);
+  ok(
+    "comment gone after delete",
+    afterDeleteComments.status === 200 &&
+      !(afterDeleteComments.body?.comments ?? []).some((c) => c._id === commentId),
+  );
+
   const profile = await req("/auth/profile", {
     headers: { Cookie: jar.cookie },
   });
@@ -191,6 +293,93 @@ async function main() {
     profile.status === 200 &&
       profile.body.bookmarks?.some((b) => b._id === recipeId || b === recipeId),
   );
+
+  const noAuthProfilePut = await req("/auth/profile", {
+    method: "PUT",
+    body: JSON.stringify({ firstName: "Nope" }),
+  });
+  ok("PUT /auth/profile requires auth", noAuthProfilePut.status === 401);
+
+  const renamed = await req("/auth/profile", {
+    method: "PUT",
+    headers: { Cookie: jar.cookie },
+    body: JSON.stringify({ firstName: "Plan", lastName: "One" }),
+  });
+  ok(
+    "PUT /auth/profile name",
+    renamed.status === 200 &&
+      renamed.body?.name === "Plan One" &&
+      renamed.body?.firstName === "Plan" &&
+      renamed.body?.lastName === "One" &&
+      renamed.body?.email === email,
+  );
+
+  const chefRenamed = await req(`/chefs/${chefId}`);
+  ok(
+    "public kitchen shows updated name",
+    chefRenamed.status === 200 && chefRenamed.body?.name === "Plan One",
+  );
+
+  const avatarUrl =
+    "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=200&q=60";
+  const withAvatar = await req("/auth/profile", {
+    method: "PUT",
+    headers: { Cookie: jar.cookie },
+    body: JSON.stringify({ avatar: avatarUrl }),
+  });
+  ok(
+    "PUT /auth/profile avatar",
+    withAvatar.status === 200 && withAvatar.body?.avatar === avatarUrl,
+  );
+
+  const chefAvatar = await req(`/chefs/${chefId}`);
+  ok(
+    "public kitchen shows avatar",
+    chefAvatar.status === 200 && chefAvatar.body?.avatar === avatarUrl,
+  );
+
+  const clearedAvatar = await req("/auth/profile", {
+    method: "PUT",
+    headers: { Cookie: jar.cookie },
+    body: JSON.stringify({ avatar: "" }),
+  });
+  ok(
+    "avatar can be removed",
+    clearedAvatar.status === 200 && !clearedAvatar.body?.avatar,
+  );
+
+  const pwNoCurrent = await req("/auth/profile", {
+    method: "PUT",
+    headers: { Cookie: jar.cookie },
+    body: JSON.stringify({ newPassword: "newpass123" }),
+  });
+  ok("password change needs current", pwNoCurrent.status === 400);
+
+  const pwWrong = await req("/auth/profile", {
+    method: "PUT",
+    headers: { Cookie: jar.cookie },
+    body: JSON.stringify({
+      currentPassword: "wrong-password",
+      newPassword: "newpass123",
+    }),
+  });
+  ok("wrong current password rejected", pwWrong.status === 401);
+
+  const pwOk = await req("/auth/profile", {
+    method: "PUT",
+    headers: { Cookie: jar.cookie },
+    body: JSON.stringify({
+      currentPassword: "testpass123",
+      newPassword: "newpass123",
+    }),
+  });
+  ok("password updated", pwOk.status === 200);
+
+  const loginNew = await req("/auth/login", {
+    method: "POST",
+    body: JSON.stringify({ email, password: "newpass123" }),
+  });
+  ok("login with new password", loginNew.status === 200);
 
   const deleted = await req(`/recipes/${recipeId}`, {
     method: "DELETE",

@@ -338,7 +338,7 @@ Next.js makes **F1, F2, F10** materially easier than Vite SPA.
 | M4 | done | 2026-12-31 | Home discover, recipe detail + metadata/OG |
 | M5 | done | 2026-12-31 | Profile, CRUD, ratings UI |
 | M6 | done | 2026-12-31 | CI `build-web` job |
-| M7 | pending | | Vercel root → `web`, production alias |
+| M7 | done | 2026-12-31 | Vercel root `web`, `NEXT_PUBLIC_API_URL`, prod `75389c3` |
 | M8 | pending | | Archive `client/` after cutover sign-off |
 
 ---

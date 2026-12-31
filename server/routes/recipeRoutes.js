@@ -11,6 +11,11 @@ import {
   bookmarkRecipe,
   rateRecipe,
 } from "../controllers/recipeController.js";
+import {
+  listComments,
+  createComment,
+  deleteComment,
+} from "../controllers/commentController.js";
 import { protect, optionalProtect } from "../middleware/authMiddleware.js";
 import { validateRequest } from "../middleware/validateRequest.js";
 import { writeRateLimiter } from "../middleware/rateLimit.js";
@@ -21,6 +26,10 @@ import {
   recipeUpdateValidators,
   recipeRateValidators,
 } from "../validators/recipeValidators.js";
+import {
+  commentBodyValidators,
+  commentIdValidators,
+} from "../validators/commentValidators.js";
 
 const router = express.Router();
 
@@ -74,6 +83,30 @@ router.put(
   recipeRateValidators,
   validateRequest,
   rateRecipe,
+);
+router.get(
+  "/:id/comments",
+  recipeIdValidators,
+  validateRequest,
+  listComments,
+);
+router.post(
+  "/:id/comments",
+  protect,
+  writeRateLimiter,
+  recipeIdValidators,
+  commentBodyValidators,
+  validateRequest,
+  createComment,
+);
+router.delete(
+  "/:id/comments/:commentId",
+  protect,
+  writeRateLimiter,
+  recipeIdValidators,
+  commentIdValidators,
+  validateRequest,
+  deleteComment,
 );
 
 export default router;

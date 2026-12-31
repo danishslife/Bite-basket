@@ -3,6 +3,7 @@ import { Poppins, Miniver } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/components/providers";
 import { Navbar } from "@/components/Navbar";
+import { SiteFooter } from "@/components/SiteFooter";
 
 const poppins = Poppins({
   subsets: ["latin"],
@@ -17,11 +18,18 @@ const miniver = Miniver({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000",
+  ),
   title: {
     default: "BiteBasket",
     template: "%s | BiteBasket",
   },
   description: "Discover, save, and share recipes on BiteBasket",
+  openGraph: {
+    siteName: "BiteBasket",
+    type: "website",
+  },
 };
 
 export default function RootLayout({
@@ -45,12 +53,13 @@ export default function RootLayout({
         />
       </head>
       <body
-        className={`${poppins.className} bg-white text-neutral-900 antialiased pt-[72px]`}
+        className={`${poppins.className} bg-white text-neutral-900 antialiased pt-[72px] print:pt-0`}
         suppressHydrationWarning
       >
         <Providers>
           <Navbar />
           {children}
+          <SiteFooter />
         </Providers>
       </body>
     </html>

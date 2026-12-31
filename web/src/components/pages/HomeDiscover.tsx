@@ -8,6 +8,7 @@ import api from "@/lib/api";
 import { RecipeCard } from "@/components/RecipeCard";
 import { RecipeFilters } from "@/components/RecipeFilters";
 import { RecipeGridSkeleton } from "@/components/RecipeGridSkeleton";
+import { AboutSection } from "@/components/AboutSection";
 import { bookmarkIdSet } from "@/utils/bookmarks";
 import type { Recipe, RecipeFacets, RecipeListResponse } from "@/types";
 
@@ -136,6 +137,17 @@ export function HomeDiscover() {
     setBookmarkedIds(bookmarkIdSet(user?.bookmarks));
   }, [user]);
 
+  useEffect(() => {
+    const hash = window.location.hash.replace("#", "");
+    if (hash !== "about" && hash !== "recipes") return;
+    const timer = window.setTimeout(() => {
+      document
+        .getElementById(hash)
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 80);
+    return () => window.clearTimeout(timer);
+  }, []);
+
   const toggleBookmark = async (e: React.MouseEvent, recipeId: string) => {
     e.preventDefault();
     e.stopPropagation();
@@ -239,7 +251,11 @@ export function HomeDiscover() {
         </div>
       </section>
 
-      <section ref={recipeSectionRef} id="recipes" className="bg-white pb-16">
+      <section
+        ref={recipeSectionRef}
+        id="recipes"
+        className="bg-white pb-24 pt-4"
+      >
         <h2 className={sectionTitle}>Our Recipes</h2>
         <p className="mx-auto mb-8 max-w-[1300px] px-5 text-center text-neutral-600">
           Search, filter, and find your next favorite meal.
@@ -340,28 +356,7 @@ export function HomeDiscover() {
         </div>
       </section>
 
-      <section id="about" className="bg-[#faf4f5] py-16">
-        <div className="mx-auto flex max-w-[1300px] flex-col items-center gap-10 px-5 lg:flex-row">
-          <div className="relative aspect-square w-full max-w-md overflow-hidden rounded-2xl shadow-lg">
-            <Image
-              src="https://cdn.dummyjson.com/recipe-images/22.webp"
-              alt="About BiteBasket"
-              fill
-              className="object-cover"
-              unoptimized
-            />
-          </div>
-          <div className="flex-1">
-            <h2 className={sectionTitle}>About Us</h2>
-            <p className="text-neutral-700 leading-relaxed">
-              BiteBasket is a community-driven recipe platform where food lovers
-              share their favorite dishes. Whether you&apos;re a seasoned chef or
-              just starting your culinary journey, you&apos;ll find inspiration for
-              every meal, every day.
-            </p>
-          </div>
-        </div>
-      </section>
+      <AboutSection />
     </>
   );
 }

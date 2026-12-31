@@ -115,10 +115,16 @@ const seedCommunity = async () => {
 
     for (let i = 0; i < users.length; i++) {
       const user = users[i];
-      const theirRatings = ratings.filter(
-        (r) => r.user.toString() === user._id.toString() && r.value >= 4,
+      const others = insertedRecipes.filter(
+        (recipe) => recipe.postedBy.toString() !== user._id.toString(),
       );
-      user.bookmarks = theirRatings.slice(0, 4).map((r) => r.recipe);
+      const start = others.length ? (i * 3) % others.length : 0;
+      const stride = others.length >= 16 ? 4 : 1;
+      const saved = [];
+      for (let k = 0; k < Math.min(4, others.length); k++) {
+        saved.push(others[(start + k * stride) % others.length]._id);
+      }
+      user.bookmarks = saved;
       await user.save();
     }
 

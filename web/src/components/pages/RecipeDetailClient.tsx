@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import api from "@/lib/api";
 import { RecipeDetailLayout } from "@/components/RecipeDetailLayout";
+import { RecipeComments } from "@/components/RecipeComments";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { isRecipeBookmarked } from "@/utils/bookmarks";
 import type { Recipe } from "@/types";
@@ -165,6 +166,12 @@ export function RecipeDetailClient({ id }: { id: string }) {
               </button>
             </>
           ) : undefined
+        }
+        below={
+          <RecipeComments
+            recipeId={recipe._id}
+            recipeOwnerId={recipe.postedBy._id}
+          />
         }
       />
     </div>

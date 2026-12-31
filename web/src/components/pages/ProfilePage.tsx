@@ -1,19 +1,20 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import api from "@/lib/api";
+import { CookAvatar } from "@/components/CookAvatar";
+import { KitchenTabs } from "@/components/KitchenTabs";
 import { RecipeCard } from "@/components/RecipeCard";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import type { Recipe } from "@/types";
 
-const sectionTitle =
-  "text-center py-[60px] pb-[100px] uppercase text-2xl font-semibold text-primary after:content-[''] after:w-20 after:h-[5px] after:block after:mx-auto after:mt-2.5 after:bg-secondary after:rounded-lg";
-
 export function ProfilePage() {
   const { user, refreshUser } = useAuth();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const tab = searchParams.get("tab") === "saved" ? "saved" : "posted";
 
   const [bookmarkedRecipes, setBookmarkedRecipes] = useState<Recipe[]>(
     user?.bookmarks ?? [],
@@ -111,36 +112,46 @@ export function ProfilePage() {
     <>
       <section className="bg-primary py-12 text-white">
         <div className="mx-auto flex max-w-[1300px] flex-col items-center gap-6 px-5 sm:flex-row">
-          <div
-            className="flex h-24 w-24 shrink-0 items-center justify-center rounded-full bg-secondary text-3xl font-bold text-primary"
-            aria-hidden="true"
-          >
-            <span>{user.name.charAt(0).toUpperCase()}</span>
-          </div>
+          <CookAvatar name={user.name} avatar={user.avatar} />
           <div className="text-center sm:text-left">
-            <h2 className="text-2xl font-bold">{user.name}</h2>
-            <p className="text-white/80">{user.email}</p>
+            <p className="text-sm uppercase tracking-wide text-secondary">Your kitchen</p>
+            <h1 className="mt-1 text-3xl font-bold">{user.name}</h1>
+            <p className="mt-1 text-white/80">{user.email}</p>
             <div className="mt-4 flex justify-center gap-8 sm:justify-start">
+              <div>
+                <p className="text-2xl font-bold text-secondary">{postedRecipes.length}</p>
+                <p className="text-sm text-white/70">Posted</p>
+              </div>
               <div>
                 <p className="text-2xl font-bold text-secondary">
                   {bookmarkedRecipes.length}
                 </p>
                 <p className="text-sm text-white/70">Saved</p>
               </div>
-              <div>
-                <p className="text-2xl font-bold text-secondary">
-                  {postedRecipes.length}
-                </p>
-                <p className="text-sm text-white/70">Posted</p>
-              </div>
             </div>
-            <button
-              type="button"
-              className="mt-6 rounded-full bg-secondary px-6 py-3 font-semibold text-primary hover:brightness-110"
-              onClick={() => router.push("/create-recipe")}
-            >
-              Post a Recipe
-            </button>
+            <div className="mt-6 flex flex-wrap justify-center gap-3 sm:justify-start">
+              <button
+                type="button"
+                className="rounded-full bg-secondary px-6 py-3 font-semibold text-primary hover:brightness-110"
+                onClick={() => router.push("/create-recipe")}
+              >
+                Post a Recipe
+              </button>
+              <button
+                type="button"
+                className="rounded-full border-2 border-white px-6 py-3 font-semibold text-white hover:bg-white/10"
+                onClick={() => router.push("/settings")}
+              >
+                Settings
+              </button>
+              <button
+                type="button"
+                className="rounded-full border-2 border-white px-6 py-3 font-semibold text-white hover:bg-white/10"
+                onClick={() => router.push(`/chefs/${user._id}`)}
+              >
+                View public kitchen
+              </button>
+            </div>
           </div>
         </div>
       </section>
@@ -166,19 +177,27 @@ export function ProfilePage() {
         onCancel={() => !deleteLoading && setRecipeToDelete(null)}
       />
 
-      <section className="pb-10">
-        <h2 className={sectionTitle}>My Recipes</h2>
-        <div className="mx-auto max-w-[1300px] px-5">
-          {postedLoading ? (
+      <div className="border-b border-neutral-200 bg-white">
+        <KitchenTabs
+          postedHref="/profile"
+          savedHref="/profile?tab=saved"
+          tab={tab}
+          postedCount={postedRecipes.length}
+          savedCount={bookmarkedRecipes.length}
+        />
+      </div>
+
+      <section className="mx-auto max-w-[1300px] px-5 py-12">
+        <h2 className="sr-only">
+          {tab === "posted" ? "Posted recipes" : "Saved recipes"}
+        </h2>
+
+        {tab === "posted" &&
+          (postedLoading ? (
             <p className="text-center text-neutral-600">Loading your recipes...</p>
           ) : postedRecipes.length === 0 ? (
             <div className="py-16 text-center">
-              <div className="text-5xl" aria-hidden="true">
-                👨‍🍳
-              </div>
-              <p className="mt-4 text-xl font-semibold text-primary">
-                No recipes posted yet
-              </p>
+              <p className="text-xl font-semibold text-primary">No recipes posted yet</p>
               <p className="mt-2 text-neutral-600">
                 Share your first recipe with the community
               </p>
@@ -197,6 +216,7 @@ export function ProfilePage() {
                   key={recipe._id}
                   recipe={recipe}
                   showBookmark={false}
+                  showAuthor={false}
                   ownerActions={{
                     onEdit: (e) => handleEditRecipe(e, recipe._id),
                     onDelete: (e) => requestDeleteRecipe(e, recipe),
@@ -204,21 +224,12 @@ export function ProfilePage() {
                 />
               ))}
             </ul>
-          )}
-        </div>
-      </section>
+          ))}
 
-      <section className="pb-16">
-        <h2 className={sectionTitle}>Saved Recipes</h2>
-        <div className="mx-auto max-w-[1300px] px-5">
-          {bookmarkedRecipes.length === 0 ? (
+        {tab === "saved" &&
+          (bookmarkedRecipes.length === 0 ? (
             <div className="py-16 text-center">
-              <div className="text-5xl" aria-hidden="true">
-                🔖
-              </div>
-              <p className="mt-4 text-xl font-semibold text-primary">
-                No saved recipes yet
-              </p>
+              <p className="text-xl font-semibold text-primary">No saved recipes yet</p>
               <p className="mt-2 text-neutral-600">
                 Browse recipes and save your favorites
               </p>
@@ -248,8 +259,7 @@ export function ProfilePage() {
                 />
               ))}
             </ul>
-          )}
-        </div>
+          ))}
       </section>
     </>
   );

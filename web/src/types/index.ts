@@ -1,7 +1,19 @@
+export interface PublicCook {
+  _id: string;
+  name: string;
+  avatar?: string;
+  createdAt?: string;
+  recipeCount?: number;
+  bookmarkCount?: number;
+}
+
 export interface User {
   _id: string;
   name: string;
+  firstName?: string;
+  lastName?: string;
   email: string;
+  avatar?: string;
   bookmarks: Recipe[];
 }
 
@@ -25,7 +37,8 @@ export interface Recipe {
   postedBy: {
     _id: string;
     name: string;
-    email: string;
+    avatar?: string;
+    email?: string;
   };
   isSeeded: boolean;
   createdAt: string;
@@ -52,6 +65,25 @@ export interface RecipeFacets {
   cuisines: string[];
   mealTypes: string[];
   difficulties: string[];
+}
+
+export interface RecipeComment {
+  _id: string;
+  body: string;
+  createdAt: string;
+  user: {
+    _id: string;
+    name: string;
+    avatar?: string;
+  };
+}
+
+export interface ChefRecipeList {
+  recipes: Recipe[];
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
 }
 
 export interface AuthContextType {

@@ -25,6 +25,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       title: recipe.name,
       description,
       type: "article",
+      siteName: "BiteBasket",
+      url: `/recipes/${id}`,
       images: [{ url: image, alt: recipe.name }],
     },
     twitter: {

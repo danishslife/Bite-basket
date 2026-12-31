@@ -1,6 +1,7 @@
 // server/controllers/recipeController.js
 import Recipe from "../models/Recipe.js";
 import RecipeRating from "../models/RecipeRating.js";
+import RecipeComment from "../models/RecipeComment.js";
 import User from "../models/User.js";
 import {
   pickRecipeCreateBody,
@@ -131,7 +132,7 @@ const getAllRecipes = async (req, res) => {
       }
 
       const query = Recipe.find(filter, projection)
-        .populate("postedBy", "name email")
+        .populate("postedBy", "name avatar")
         .sort(sort)
         .skip(skip)
         .limit(limit);
@@ -231,7 +232,7 @@ const getRecipeById = async (req, res) => {
   try {
     const recipe = await Recipe.findById(req.params.id).populate(
       "postedBy",
-      "name email",
+      "name avatar",
     );
 
     if (!recipe) {
@@ -375,10 +376,14 @@ const deleteRecipe = async (req, res) => {
     }
 
     await recipe.deleteOne();
-    await User.updateMany(
-      { bookmarks: req.params.id },
-      { $pull: { bookmarks: req.params.id } },
-    );
+    await Promise.all([
+      RecipeComment.deleteMany({ recipe: recipe._id }),
+      RecipeRating.deleteMany({ recipe: recipe._id }),
+      User.updateMany(
+        { bookmarks: req.params.id },
+        { $pull: { bookmarks: req.params.id } },
+      ),
+    ]);
 
     return res.status(200).json({ message: "Recipe deleted" });
   } catch (error) {

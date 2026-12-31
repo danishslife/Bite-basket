@@ -5,12 +5,22 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 
-type NavKey = "home" | "recipes" | "about" | "profile" | "login" | "register";
+type NavKey =
+  | "home"
+  | "recipes"
+  | "about"
+  | "grocery"
+  | "profile"
+  | "settings"
+  | "login"
+  | "register";
 
 function pathnameToNavKey(pathname: string): NavKey | null {
   if (pathname === "/login") return "login";
   if (pathname === "/register") return "register";
   if (pathname === "/profile") return "profile";
+  if (pathname === "/settings") return "settings";
+  if (pathname === "/grocery") return "grocery";
   if (pathname === "/") return "home";
   return null;
 }
@@ -52,7 +62,13 @@ export const Navbar = () => {
   useEffect(() => {
     const fromPath = pathnameToNavKey(pathname);
     if (!fromPath) return;
-    if (fromPath === "login" || fromPath === "register" || fromPath === "profile") {
+    if (
+      fromPath === "login" ||
+      fromPath === "register" ||
+      fromPath === "profile" ||
+      fromPath === "settings" ||
+      fromPath === "grocery"
+    ) {
       setActiveItem(fromPath);
       return;
     }
@@ -87,13 +103,12 @@ export const Navbar = () => {
     selectNav(sectionId);
     closeMenu();
     if (pathname === "/") {
-      document.getElementById(sectionId)?.scrollIntoView({ behavior: "smooth" });
+      document
+        .getElementById(sectionId)
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
       return;
     }
-    router.push("/");
-    window.setTimeout(() => {
-      document.getElementById(sectionId)?.scrollIntoView({ behavior: "smooth" });
-    }, 300);
+    router.push(`/#${sectionId}`);
   };
 
   const handleLogout = async () => {
@@ -143,6 +158,19 @@ export const Navbar = () => {
           About
         </button>
       </li>
+      <li>
+        <Link
+          href="/grocery"
+          className="nav-link"
+          data-active={activeItem === "grocery" ? "true" : "false"}
+          onClick={() => {
+            selectNav("grocery");
+            closeMenu();
+          }}
+        >
+          Grocery
+        </Link>
+      </li>
       {showAuthed ? (
         <>
           <li>
@@ -156,6 +184,19 @@ export const Navbar = () => {
               }}
             >
               Profile
+            </Link>
+          </li>
+          <li>
+            <Link
+              href="/settings"
+              className="nav-link"
+              data-active={activeItem === "settings" ? "true" : "false"}
+              onClick={() => {
+                selectNav("settings");
+                closeMenu();
+              }}
+            >
+              Settings
             </Link>
           </li>
           <li>
@@ -198,7 +239,7 @@ export const Navbar = () => {
   );
 
   return (
-    <header className="site-header">
+    <header className="site-header print:hidden">
       <nav className="site-nav">
         <Link
           href="/"

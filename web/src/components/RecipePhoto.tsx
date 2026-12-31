@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import { recipeImageUrl } from "@/utils/recipeImage";
+import { recipeImageUrl, type RecipeImageVariant } from "@/utils/recipeImage";
 
 type RecipePhotoProps = {
   src?: string;
@@ -10,6 +10,7 @@ type RecipePhotoProps = {
   className?: string;
   sizes?: string;
   priority?: boolean;
+  variant?: RecipeImageVariant;
 };
 
 export const RecipePhoto = ({
@@ -18,8 +19,9 @@ export const RecipePhoto = ({
   className = "object-cover",
   sizes,
   priority = false,
+  variant = "card",
 }: RecipePhotoProps) => {
-  const initial = recipeImageUrl(src);
+  const initial = recipeImageUrl(src, variant);
   const [current, setCurrent] = useState(initial);
 
   return (
