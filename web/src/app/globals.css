@@ -26,6 +26,11 @@ a {
   text-decoration: none;
 }
 
+a:visited {
+  color: inherit;
+}
+
 button {
   cursor: pointer;
+  font-family: inherit;
 }
