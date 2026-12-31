@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import api from "../api/axios";
 import { RecipeCard } from "../components/RecipeCard";
+import { ConfirmDialog } from "../components/ConfirmDialog";
 import type { Recipe } from "../types";
 
 export const Profile = () => {
@@ -16,6 +17,9 @@ export const Profile = () => {
   const [postedRecipes, setPostedRecipes] = useState<Recipe[]>([]);
   const [postedLoading, setPostedLoading] = useState(true);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [bookmarkError, setBookmarkError] = useState<string | null>(null);
+  const [recipeToDelete, setRecipeToDelete] = useState<Recipe | null>(null);
+  const [deleteLoading, setDeleteLoading] = useState(false);
 
   useEffect(() => {
     if (user?.bookmarks) {
@@ -44,6 +48,7 @@ export const Profile = () => {
     e.preventDefault();
     e.stopPropagation();
     try {
+      setBookmarkError(null);
       setRemovingIds((prev) => new Set(prev).add(recipeId));
       await api.put(`/recipes/${recipeId}/bookmark`);
       await refreshUser();
@@ -61,25 +66,33 @@ export const Profile = () => {
         next.delete(recipeId);
         return next;
       });
-      console.error(err);
+      setBookmarkError("Could not update saved recipes. Please try again.");
     }
   };
 
-  const handleDeleteRecipe = async (e: React.MouseEvent, recipe: Recipe) => {
+  const requestDeleteRecipe = (e: React.MouseEvent, recipe: Recipe) => {
     e.preventDefault();
     e.stopPropagation();
-    const confirmed = window.confirm(
-      `Delete "${recipe.name}"? This cannot be undone.`,
-    );
-    if (!confirmed) return;
+    setDeleteError(null);
+    setRecipeToDelete(recipe);
+  };
 
+  const confirmDeleteRecipe = async () => {
+    if (!recipeToDelete) return;
+
+    setDeleteLoading(true);
     setDeleteError(null);
     try {
-      await api.delete(`/recipes/${recipe._id}`);
-      setPostedRecipes((prev) => prev.filter((r) => r._id !== recipe._id));
+      await api.delete(`/recipes/${recipeToDelete._id}`);
+      setPostedRecipes((prev) =>
+        prev.filter((r) => r._id !== recipeToDelete._id),
+      );
       await refreshUser();
+      setRecipeToDelete(null);
     } catch {
       setDeleteError("Could not delete recipe. Please try again.");
+    } finally {
+      setDeleteLoading(false);
     }
   };
 
@@ -120,11 +133,26 @@ export const Profile = () => {
         </div>
       </section>
 
-      {deleteError && (
+      {(deleteError || bookmarkError) && (
         <p className="section_content recipe_page_message--error profile_banner_error">
-          {deleteError}
+          {deleteError ?? bookmarkError}
         </p>
       )}
+
+      <ConfirmDialog
+        open={!!recipeToDelete}
+        title="Delete recipe?"
+        message={
+          recipeToDelete
+            ? `"${recipeToDelete.name}" will be removed permanently.`
+            : ""
+        }
+        confirmLabel="Delete"
+        danger
+        loading={deleteLoading}
+        onConfirm={confirmDeleteRecipe}
+        onCancel={() => !deleteLoading && setRecipeToDelete(null)}
+      />
 
       <section className="menu_section" style={{ paddingBottom: "40px" }}>
         <h2 className="section_title">My Recipes</h2>
@@ -159,7 +187,7 @@ export const Profile = () => {
                   showBookmark={false}
                   ownerActions={{
                     onEdit: (e) => handleEditRecipe(e, recipe._id),
-                    onDelete: (e) => handleDeleteRecipe(e, recipe),
+                    onDelete: (e) => requestDeleteRecipe(e, recipe),
                   }}
                 />
               ))}

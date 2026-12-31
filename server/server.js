@@ -23,12 +23,17 @@ app.use(
     crossOriginResourcePolicy: { policy: "cross-origin" },
   }),
 );
+const devCorsOrigins = [
+  "http://localhost:3000",
+  "http://localhost:5173",
+];
+
 app.use(
   cors({
     origin:
       process.env.NODE_ENV === "production"
         ? process.env.CLIENT_URL
-        : "http://localhost:5173",
+        : devCorsOrigins,
     credentials: true,
   }),
 );

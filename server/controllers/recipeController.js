@@ -1,5 +1,6 @@
 // server/controllers/recipeController.js
 import Recipe from "../models/Recipe.js";
+import RecipeRating from "../models/RecipeRating.js";
 import User from "../models/User.js";
 import {
   pickRecipeCreateBody,
@@ -12,6 +13,25 @@ const escapeRegex = (value) =>
 const parsePositiveInt = (value, fallback) => {
   const parsed = Number.parseInt(value, 10);
   return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+};
+
+const refreshRecipeRatingStats = async (recipeId) => {
+  const [agg] = await RecipeRating.aggregate([
+    { $match: { recipe: recipeId } },
+    {
+      $group: {
+        _id: null,
+        avg: { $avg: "$value" },
+        count: { $sum: 1 },
+      },
+    },
+  ]);
+
+  const rating = agg ? Math.round(agg.avg * 10) / 10 : 0;
+  const ratingCount = agg?.count ?? 0;
+
+  await Recipe.findByIdAndUpdate(recipeId, { rating, ratingCount });
+  return { rating, ratingCount };
 };
 
 const buildRecipeFilter = (query) => {
@@ -218,7 +238,51 @@ const getRecipeById = async (req, res) => {
       return res.status(404).json({ message: "Recipe not found" });
     }
 
-    return res.status(200).json(recipe);
+    const payload = recipe.toObject();
+
+    if (req.user) {
+      const mine = await RecipeRating.findOne({
+        user: req.user._id,
+        recipe: recipe._id,
+      });
+      payload.userRating = mine?.value ?? null;
+    }
+
+    return res.status(200).json(payload);
+  } catch (error) {
+    return res.status(500).json({ message: error.message });
+  }
+};
+
+/**
+ * Rate a recipe (1–5); upserts one rating per user
+ * @route   PUT /api/recipes/:id/rate
+ * @method  PUT
+ * @access  Private
+ */
+const rateRecipe = async (req, res) => {
+  try {
+    const recipe = await Recipe.findById(req.params.id);
+
+    if (!recipe) {
+      return res.status(404).json({ message: "Recipe not found" });
+    }
+
+    const value = req.body.rating;
+
+    await RecipeRating.findOneAndUpdate(
+      { user: req.user._id, recipe: recipe._id },
+      { value },
+      { upsert: true, new: true, setDefaultsOnInsert: true },
+    );
+
+    const { rating, ratingCount } = await refreshRecipeRatingStats(recipe._id);
+
+    return res.status(200).json({
+      rating,
+      ratingCount,
+      userRating: value,
+    });
   } catch (error) {
     return res.status(500).json({ message: error.message });
   }
@@ -372,4 +436,5 @@ export {
   updateRecipe,
   deleteRecipe,
   bookmarkRecipe,
+  rateRecipe,
 };

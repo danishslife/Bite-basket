@@ -165,6 +165,24 @@ async function main() {
   });
   ok("bookmark", bookmark.status === 200);
 
+  const noAuthRate = await req(`/recipes/${recipeId}/rate`, {
+    method: "PUT",
+    body: JSON.stringify({ rating: 5 }),
+  });
+  ok("rate requires auth", noAuthRate.status === 401);
+
+  const rated = await req(`/recipes/${recipeId}/rate`, {
+    method: "PUT",
+    headers: { Cookie: jar.cookie },
+    body: JSON.stringify({ rating: 5 }),
+  });
+  ok(
+    "rate recipe",
+    rated.status === 200 &&
+      rated.body.userRating === 5 &&
+      rated.body.ratingCount >= 1,
+  );
+
   const profile = await req("/auth/profile", {
     headers: { Cookie: jar.cookie },
   });

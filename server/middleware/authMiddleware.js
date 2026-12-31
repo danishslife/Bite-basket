@@ -18,4 +18,21 @@ const protect = async (req, res, next) => {
   }
 };
 
-export { protect };
+const optionalProtect = async (req, res, next) => {
+  const token = req.cookies.jwt;
+
+  if (!token) {
+    return next();
+  }
+
+  try {
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    req.user = await User.findById(decoded.userId).select("-password");
+  } catch {
+    // ignore invalid token for public routes
+  }
+
+  return next();
+};
+
+export { protect, optionalProtect };

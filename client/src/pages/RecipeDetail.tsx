@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import api from "../api/axios";
 import { RecipeDetailLayout } from "../components/RecipeDetailLayout";
+import { ConfirmDialog } from "../components/ConfirmDialog";
 import { isRecipeBookmarked } from "../utils/bookmarks";
 import type { Recipe } from "../types";
 
@@ -16,6 +17,8 @@ export const RecipeDetail = () => {
   const [error, setError] = useState<string | null>(null);
   const [bookmarkLoading, setBookmarkLoading] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [rateLoading, setRateLoading] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   const bookmarked = !!id && isRecipeBookmarked(user?.bookmarks, id);
 
@@ -56,12 +59,39 @@ export const RecipeDetail = () => {
     }
   };
 
+  const handleRate = async (stars: number) => {
+    if (!user) {
+      navigate("/login");
+      return;
+    }
+    if (!id) return;
+
+    setRateLoading(true);
+    try {
+      const { data } = await api.put<{
+        rating: number;
+        ratingCount: number;
+        userRating: number;
+      }>(`/recipes/${id}/rate`, { rating: stars });
+      setRecipe((prev) =>
+        prev
+          ? {
+              ...prev,
+              rating: data.rating,
+              ratingCount: data.ratingCount,
+              userRating: data.userRating,
+            }
+          : prev,
+      );
+    } catch {
+      setError("Could not save your rating. Try again.");
+    } finally {
+      setRateLoading(false);
+    }
+  };
+
   const handleDelete = async () => {
     if (!id || !recipe) return;
-    const confirmed = window.confirm(
-      `Delete "${recipe.name}"? This cannot be undone.`,
-    );
-    if (!confirmed) return;
 
     setDeleting(true);
     try {
@@ -70,6 +100,7 @@ export const RecipeDetail = () => {
     } catch {
       setError("Failed to delete recipe.");
       setDeleting(false);
+      setShowDeleteConfirm(false);
     }
   };
 
@@ -99,11 +130,23 @@ export const RecipeDetail = () => {
 
   return (
     <div className="recipe_detail_page_wrap">
+      <ConfirmDialog
+        open={showDeleteConfirm}
+        title="Delete recipe?"
+        message={`"${recipe.name}" will be removed permanently.`}
+        confirmLabel="Delete"
+        danger
+        loading={deleting}
+        onConfirm={handleDelete}
+        onCancel={() => !deleting && setShowDeleteConfirm(false)}
+      />
       <RecipeDetailLayout
         recipe={recipe}
         bookmarked={bookmarked}
         onToggleBookmark={handleToggleBookmark}
         bookmarkLoading={bookmarkLoading}
+        onRate={user ? handleRate : undefined}
+        rateLoading={rateLoading}
         ownerActions={
           isOwner ? (
             <>
@@ -116,7 +159,7 @@ export const RecipeDetail = () => {
               <button
                 type="button"
                 className="recipe_danger_btn"
-                onClick={handleDelete}
+                onClick={() => setShowDeleteConfirm(true)}
                 disabled={deleting}
               >
                 {deleting ? "Deleting…" : "Delete"}

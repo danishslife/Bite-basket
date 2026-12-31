@@ -20,6 +20,7 @@ const recipeSchema = new mongoose.Schema(
     mealType: [{ type: String }],
     image: { type: String, default: "" },
     rating: { type: Number, default: 0 },
+    ratingCount: { type: Number, default: 0 },
     postedBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",

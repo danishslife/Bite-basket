@@ -85,3 +85,7 @@ export const recipeUpdateValidators = [
 export const recipeIdValidators = [
   param("id").isMongoId().withMessage("Invalid recipe id"),
 ];
+
+export const recipeRateValidators = [
+  body("rating").isInt({ min: 1, max: 5 }).withMessage("Rating must be 1–5"),
+];

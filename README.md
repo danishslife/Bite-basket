@@ -19,17 +19,20 @@ A full-stack recipe discovery and sharing platform where food lovers can explore
 - ⚡ Smooth scroll navigation
 - 🎨 Consistent design system across all pages
 - 🛡 Input validation, rate limits on auth/writes, and safer recipe updates
+- ⭐ Rate recipes (1–5 stars) when signed in; sort by highest rated
+- 🧭 Branded in-app 404 page for unknown routes
 
 ---
 
 ## 🛠️ Tech Stack
 
-**Frontend**
-- React 18 + TypeScript
-- Vite
-- React Router DOM v6
-- Axios
-- TailwindCSS + Custom CSS
+**Frontend** ([`web/`](web/))
+- Next.js 15 (App Router) + TypeScript
+- React 19
+- Tailwind CSS v4
+- Axios (browser API calls with cookies)
+
+**Legacy Vite client** ([`client/`](client/)) — kept for reference until production cutover completes.
 
 **Backend**
 - Node.js + Express
@@ -48,15 +51,25 @@ A full-stack recipe discovery and sharing platform where food lovers can explore
 | Where | Variable | Example |
 | --- | --- | --- |
 | Railway | `MONGO_URI`, `JWT_SECRET`, `NODE_ENV=production`, `CLIENT_URL` | `CLIENT_URL=https://bite-basket-iota.vercel.app` |
-| Vercel | `VITE_API_URL` | `https://bite-basket-production.up.railway.app/api` |
+| Vercel (`web/`) | `NEXT_PUBLIC_API_URL` | `https://bite-basket-production.up.railway.app/api` |
 
-After pushing to `master`, trigger a **Vercel redeploy** if the live site still shows an old Home page (no search/filter bar). The API on Railway auto-deploys from the same repo when connected.
+**Vercel project settings (frontend)**
+
+- Root directory: **`web`**
+- Framework: Next.js (build automatically detected)
+- Env: `NEXT_PUBLIC_API_URL` (required at build time for client bundle)
+- No SPA `rewrites` needed — App Router handles `/recipes/[id]`
+- After cutover, disable or archive deploys from `client/`
+
+Railway auto-deploys the API from the same repo when connected.
+
+**Roadmap:** [docs/ROADMAP.md](docs/ROADMAP.md) · Next migration: [docs/NEXTJS_MIGRATION.md](docs/NEXTJS_MIGRATION.md)
 
 **Checks**
 
 ```bash
 npm run test:api          # local API smoke (server must be running)
-npm run build             # production client build
+npm run build             # production Next.js build (web/)
 ```
 
 ---
@@ -75,11 +88,13 @@ cd Bite-basket
 npm install
 ```
 
-### Run client + server together (recommended)
+### Run Next.js + API together (recommended)
 
-After configuring `server/.env` and `client/.env` (see below):
+After configuring `server/.env` and `web/.env.local` (see below):
 
 ```bash
+npm install
+cd server && npm install && cd ../web && npm install && cd ..
 npm run dev
 ```
 
@@ -106,19 +121,24 @@ npm run dev
 npm run seed
 ```
 
-### Setup the frontend
+### Setup the frontend (Next.js)
 
 ```bash
-cd ../client
+cd web
 npm install
 ```
 
-Create a `.env` file in the `client/` folder:
-VITE_API_URL=http://localhost:5000/api
+Create `web/.env.local`:
+
+```
+NEXT_PUBLIC_API_URL=http://localhost:5000/api
+```
 
 ```bash
 npm run dev
 ```
+
+Opens [http://localhost:3000](http://localhost:3000). The API should run on port **5000** with CORS allowing `localhost:3000`.
 
 Open `http://localhost:5173` in your browser.
 

@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import type { Recipe } from "../types";
 import { recipeImageUrl } from "../utils/recipeImage";
 
@@ -7,6 +8,8 @@ interface RecipeDetailLayoutProps {
   onToggleBookmark?: () => void;
   bookmarkLoading?: boolean;
   ownerActions?: React.ReactNode;
+  onRate?: (stars: number) => void;
+  rateLoading?: boolean;
 }
 
 export const RecipeDetailLayout = ({
@@ -15,8 +18,12 @@ export const RecipeDetailLayout = ({
   onToggleBookmark,
   bookmarkLoading,
   ownerActions,
+  onRate,
+  rateLoading,
 }: RecipeDetailLayoutProps) => {
   const totalTime = recipe.prepTimeMinutes + recipe.cookTimeMinutes;
+  const ratingCount = recipe.ratingCount ?? 0;
+  const showAverage = recipe.rating > 0;
 
   return (
     <article className="recipe_page">
@@ -58,8 +65,15 @@ export const RecipeDetailLayout = ({
                 value={`${recipe.caloriesPerServing} / serving`}
               />
             )}
-            {recipe.rating > 0 && (
-              <RecipeStat label="Rating" value={`★ ${recipe.rating.toFixed(1)}`} />
+            {showAverage && (
+              <RecipeStat
+                label="Rating"
+                value={
+                  ratingCount > 0
+                    ? `★ ${recipe.rating.toFixed(1)} (${ratingCount})`
+                    : `★ ${recipe.rating.toFixed(1)}`
+                }
+              />
             )}
           </div>
 
@@ -84,6 +98,60 @@ export const RecipeDetailLayout = ({
       </div>
 
       <div className="section_content recipe_body">
+        <section className="recipe_rating_block" aria-label="Recipe rating">
+          {showAverage ? (
+            <p className="recipe_rating_summary">
+              <span className="recipe_rating_score" aria-hidden="true">
+                ★
+              </span>{" "}
+              <strong>{recipe.rating.toFixed(1)}</strong>
+              {ratingCount > 0 && (
+                <span className="recipe_rating_count">
+                  {" "}
+                  · {ratingCount} {ratingCount === 1 ? "rating" : "ratings"}
+                </span>
+              )}
+            </p>
+          ) : (
+            <p className="recipe_rating_summary recipe_rating_summary--empty">
+              No ratings yet — be the first.
+            </p>
+          )}
+          {onRate ? (
+            <div className="recipe_rating_stars">
+              <span className="recipe_rating_label">Your rating</span>
+              <div
+                className="recipe_rating_buttons"
+                role="group"
+                aria-label="Rate 1 to 5 stars"
+              >
+                {[1, 2, 3, 4, 5].map((star) => (
+                  <button
+                    key={star}
+                    type="button"
+                    className={`recipe_rating_star${
+                      (recipe.userRating ?? 0) >= star ? " is-active" : ""
+                    }`}
+                    disabled={rateLoading}
+                    aria-label={`${star} star${star === 1 ? "" : "s"}`}
+                    aria-pressed={(recipe.userRating ?? 0) >= star}
+                    onClick={() => onRate(star)}
+                  >
+                    ★
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <p className="recipe_rating_signin">
+              <Link to="/login" className="recipe_rating_signin_link">
+                Sign in
+              </Link>{" "}
+              to rate this recipe.
+            </p>
+          )}
+        </section>
+
         {(recipe.tags?.length > 0 || recipe.cuisine) && (
           <div className="recipe_tags">
             <span className="recipe_tag recipe_tag--cuisine">{recipe.cuisine}</span>

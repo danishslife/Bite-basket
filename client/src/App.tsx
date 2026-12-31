@@ -9,6 +9,7 @@ import { Profile } from "./pages/Profile";
 import { CreateRecipe } from "./pages/CreateRecipe";
 import { RecipeDetail } from "./pages/RecipeDetail";
 import { EditRecipe } from "./pages/EditRecipe";
+import { NotFound } from "./pages/NotFound";
 import "./index.css";
 
 export const App = () => {
@@ -45,6 +46,7 @@ export const App = () => {
               </ProtectedRoute>
             }
           />
+          <Route path="*" element={<NotFound />} />
         </Routes>
       </AuthProvider>
     </BrowserRouter>

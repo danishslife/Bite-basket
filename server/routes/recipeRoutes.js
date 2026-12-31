@@ -9,8 +9,9 @@ import {
   updateRecipe,
   deleteRecipe,
   bookmarkRecipe,
+  rateRecipe,
 } from "../controllers/recipeController.js";
-import { protect } from "../middleware/authMiddleware.js";
+import { protect, optionalProtect } from "../middleware/authMiddleware.js";
 import { validateRequest } from "../middleware/validateRequest.js";
 import { writeRateLimiter } from "../middleware/rateLimit.js";
 import {
@@ -18,6 +19,7 @@ import {
   recipeIdValidators,
   recipeListValidators,
   recipeUpdateValidators,
+  recipeRateValidators,
 } from "../validators/recipeValidators.js";
 
 const router = express.Router();
@@ -25,7 +27,13 @@ const router = express.Router();
 router.get("/", recipeListValidators, validateRequest, getAllRecipes);
 router.get("/facets", getRecipeFacets);
 router.get("/user/me", protect, getMyRecipes);
-router.get("/:id", recipeIdValidators, validateRequest, getRecipeById);
+router.get(
+  "/:id",
+  optionalProtect,
+  recipeIdValidators,
+  validateRequest,
+  getRecipeById,
+);
 router.post(
   "/",
   protect,
@@ -57,6 +65,15 @@ router.put(
   recipeIdValidators,
   validateRequest,
   bookmarkRecipe,
+);
+router.put(
+  "/:id/rate",
+  protect,
+  writeRateLimiter,
+  recipeIdValidators,
+  recipeRateValidators,
+  validateRequest,
+  rateRecipe,
 );
 
 export default router;

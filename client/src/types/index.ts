@@ -20,6 +20,8 @@ export interface Recipe {
   mealType: string[];
   image: string;
   rating: number;
+  ratingCount?: number;
+  userRating?: number | null;
   postedBy: {
     _id: string;
     name: string;

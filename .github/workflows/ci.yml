@@ -2,12 +2,12 @@ name: CI
 
 on:
   push:
-    branches: [master, main]
+    branches: [master, main, feat/nextjs-migration]
   pull_request:
-    branches: [master, main]
+    branches: [master, main, feat/nextjs-migration]
 
 jobs:
-  build-client:
+  build-web:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -15,12 +15,48 @@ jobs:
         with:
           node-version: "20"
           cache: npm
-          cache-dependency-path: client/package-lock.json
-      - name: Install client dependencies
-        working-directory: client
+          cache-dependency-path: web/package-lock.json
+      - name: Install web dependencies
+        working-directory: web
         run: npm ci
-      - name: Build client
-        working-directory: client
+      - name: Build Next.js app
+        working-directory: web
         env:
-          VITE_API_URL: https://bite-basket-production.up.railway.app/api
+          NEXT_PUBLIC_API_URL: https://bite-basket-production.up.railway.app/api
         run: npm run build
+
+  smoke-api:
+    runs-on: ubuntu-latest
+    services:
+      mongodb:
+        image: mongo:7
+        ports:
+          - 27017:27017
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - name: Install server dependencies
+        working-directory: server
+        run: npm ci
+      - name: Start API and run smoke tests
+        working-directory: server
+        env:
+          PORT: 5000
+          MONGO_URI: mongodb://127.0.0.1:27017/bitebasket_ci
+          JWT_SECRET: ci-jwt-secret-minimum-length
+          NODE_ENV: development
+        run: |
+          npm run dev &
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:5000/api/recipes?limit=1 >/dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          curl -sf http://127.0.0.1:5000/api/recipes?limit=1 >/dev/null
+          cd ..
+          API_BASE=http://127.0.0.1:5000/api npm run test:api

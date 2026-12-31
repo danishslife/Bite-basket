@@ -3,10 +3,12 @@
   "private": true,
   "version": "1.0.0",
   "scripts": {
-    "dev": "concurrently -n server,client -c magenta,cyan \"npm run dev --prefix server\" \"npm run dev --prefix client\"",
+    "dev": "concurrently -n server,web -c magenta,cyan \"npm run dev --prefix server\" \"npm run dev --prefix web\"",
     "dev:server": "npm run dev --prefix server",
+    "dev:web": "npm run dev --prefix web",
     "dev:client": "npm run dev --prefix client",
-    "build": "npm run build --prefix client",
+    "build": "npm run build --prefix web",
+    "build:client": "npm run build --prefix client",
     "seed": "npm run seed --prefix server",
     "test:api": "node server/scripts/smoke-test-plan1.mjs"
   },
